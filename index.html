@@ -1,0 +1,2303 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D Ağız ve Diş Atlası</title>
+<style>
+:root{--bg:#eef2f5;--panel:#fff;--line:#dbe2e8;--ink:#17252f;--muted:#5c6c78;--accent:#0b7285;--accent-soft:#e0f2f5;--warn:#9a5b00;--warn-soft:#fff4dc;--r:8px}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:292px minmax(0,1fr) 348px;grid-template-rows:46px minmax(0,1fr);height:100dvh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0;font-weight:650;white-space:nowrap}
+header .sp{flex:1}
+#fps{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.drawer-btn{display:none}
+aside{background:var(--panel);overflow-y:auto;padding:12px 14px 24px;-webkit-overflow-scrolling:touch}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+section{padding:10px 0;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0}
+h2{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 7px;font-weight:650}
+button,input,select{font:inherit;color:inherit}
+button{background:#f6f8fa;border:1px solid var(--line);border-radius:6px;padding:6px 9px;cursor:pointer;min-height:32px}
+button:hover{border-color:#9fb2bf}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:flex}
+.seg button{flex:1;border-radius:0;margin-left:-1px;padding:6px 4px}
+.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg button:last-child{border-radius:0 6px 6px 0}
+input[type=search]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+#results{margin-top:5px;display:flex;flex-direction:column;gap:2px;max-height:190px;overflow:auto}
+#results button{text-align:left;background:#fff;border-color:transparent;min-height:28px;padding:3px 6px}
+#results button:hover{background:var(--accent-soft)}
+#results b{display:inline-block;min-width:30px}
+label.chk{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer}
+label.chk input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.chk.off{opacity:.45}
+.grid2{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0}
+.rowlab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+#chart{display:grid;grid-template-columns:repeat(16,1fr);gap:1px}
+#chart.prim{grid-template-columns:repeat(10,1fr)}
+#chart button{padding:0;min-height:25px;font-size:10px;border-radius:3px;min-width:0;background:#fff}
+#chart button.on{background:var(--accent);color:#fff}
+#chart .mid{border-left:2px solid #7b8d99}
+#chart .row2{margin-top:3px}
+#view{position:relative;min-width:0;min-height:0;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;font-size:11px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.9);border:1px solid var(--line)}
+.lb.num{font-size:10px;font-weight:650;padding:0 3px;background:rgba(255,255,255,.78)}
+.lb.surf{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.lb.cusp{background:#fff7e6;border-color:#e6c47e}
+#tip{position:absolute;display:none;pointer-events:none;background:#17252f;color:#fff;font-size:12px;padding:3px 7px;border-radius:5px;white-space:nowrap;z-index:4}
+#tools{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;display:none;gap:8px 16px;flex-wrap:wrap;align-items:flex-end;z-index:3}
+#tools.show{display:flex}
+#tools .g{display:flex;flex-direction:column;gap:3px;min-width:0}
+#tools .g>span{font-size:11px;color:var(--muted);font-weight:600}
+#tools .btns{display:flex;gap:3px;flex-wrap:wrap}
+#tools .w{width:150px}
+#status{position:absolute;left:12px;top:10px;color:var(--muted);font-size:12px;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:5px}
+#right h3{font-size:18px;margin:0 0 1px;line-height:1.25}
+#right .lat{font-style:italic;color:var(--muted);margin-bottom:9px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px}
+.nums div{background:var(--bg);border-radius:6px;padding:5px 7px;text-align:center}
+.nums small{display:block;color:var(--muted);font-size:10.5px}
+.nums b{font-size:16px}
+table{width:100%;border-collapse:collapse}
+td{padding:3px 0;border-bottom:1px solid #edf1f4;vertical-align:top}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+dl{margin:0}dt{font-weight:650;margin-top:7px}dd{margin:1px 0 0;color:#33444f}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:6px 8px;font-size:12px;margin-top:6px}
+.v{color:var(--warn);font-size:10.5px;font-weight:700;white-space:nowrap}
+.empty{color:var(--muted);padding:14px 0}
+#load{position:absolute;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9;text-align:center;padding:20px}
+@media (max-width:1100px){
+ #app{grid-template-columns:minmax(0,1fr)}
+ header,#view{grid-column:1}
+ #view{grid-row:2}
+ .drawer-btn{display:inline-block}
+ aside{position:fixed;top:46px;bottom:0;width:min(340px,88vw);z-index:6;transition:transform .2s;box-shadow:0 4px 24px rgba(0,0,0,.18)}
+ #left{left:0;transform:translateX(-105%)}
+ #right{right:0;transform:translateX(105%)}
+ aside.open{transform:none}
+ #fps{display:none}
+ #tools{left:6px;right:6px;bottom:6px;max-height:46%;overflow:auto}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
+.st{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:9px;text-transform:none;letter-spacing:0;white-space:nowrap}
+.st.ok{background:#dff5e7;color:#14663a}.st.mid{background:var(--warn-soft);color:var(--warn)}.st.bad{background:#fde4e4;color:#a11d1d}
+.okmsg{background:#dff5e7;color:#14663a;border-radius:6px;padding:6px 8px;font-size:12px;margin-top:6px}
+.src{margin:0;padding:0;list-style:none}.src li{padding:3px 0}.src a{color:var(--accent)}.src small{display:block;color:var(--muted)}
+.dr{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:12.5px;margin-top:5px}.dr small{color:var(--muted)}.dr input{grid-column:1/-1;margin:1px 0}
+.cg{font-weight:650;margin-top:9px}.btns2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+[hidden]{display:none!important}
+#camBar{position:absolute;top:10px;right:10px;z-index:6;display:none;flex-direction:column;gap:4px;background:#fffffff2;border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 2px 8px #1f2d3d1f}
+#camBar.show{display:flex}#camBar button{min-width:92px;min-height:32px;padding:3px 8px;font-size:12px}#camBar button.on{background:#0b7285;color:#fff;border-color:#0b7285}#camBar .z{display:grid;grid-template-columns:1fr 1fr;gap:4px}#camBar .z button{min-width:0;font-size:17px;line-height:1}
+#tools.collapsed{display:none!important}#langSeg{width:auto;margin-right:8px}#langSeg button{min-width:38px;padding:4px 7px}
+</style>
+
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<!--
+  ÖLÇÜ TABLOSU (düzenlenebilir JSON) — birim: mm; kök yaşı: yıl
+  kuron, kok (kokL: palatinal), MD/BL: en geniş kuron çapı, MDs/BLs: servikal çap, cejM/cejD: CEJ eğriliği
+  durum: eslesti (kaynakla eşleşti) | kismi (bazı alanlar doğrulanamadı) | celiskili (kaynaklar farklı)
+  Ölçüler Wheeler'ı kaynak gösteren ikincil yayınlarla karşılaştırıldı; basılı kitapla satır satır kontrol edilmedi.
+-->
+<script type="application/json" id="olcu-tablosu">
+ {
+  "kalici":{
+   "U1":{"kuron":10.5,"kok":13,"MD":8.5,"MDs":7,"BL":7,"BLs":6,"cejM":3.5,"cejD":2.5,"surme":"7–8","kokTamam":"9–10","durum":"eslesti"},
+   "U2":{"kuron":9,"kok":13,"MD":6.5,"MDs":5,"BL":6,"BLs":5,"cejM":3,"cejD":2,"surme":"8–9","kokTamam":"11","durum":"eslesti"},
+   "U3":{"kuron":10,"kok":17,"MD":7.5,"MDs":5.5,"BL":8,"BLs":7,"cejM":2.5,"cejD":1.5,"surme":"11–12","kokTamam":"12–15","durum":"eslesti"},
+   "U4":{"kuron":8.5,"kok":14,"MD":7,"MDs":5,"BL":9,"BLs":8,"cejM":1,"cejD":0,"surme":"10–11","kokTamam":"12–13","durum":"eslesti"},
+   "U5":{"kuron":8.5,"kok":14,"MD":7,"MDs":5,"BL":9,"BLs":8,"cejM":1,"cejD":0,"surme":"10–12","kokTamam":"12–14","durum":"eslesti"},
+   "U6":{"kuron":7.5,"kok":12,"kokL":13,"MD":10,"MDs":8,"BL":11,"BLs":10,"cejM":1,"cejD":0,"surme":"5,5–7","kokTamam":"9–10","durum":"kismi","dogrulamaNotu":"Kuron, kök, MD ve BL eşleşti. CEJ eğriliği kaynakta bulunamadı."},
+   "U7":{"kuron":7,"kok":11,"kokL":12,"MD":9,"MDs":7,"BL":11,"BLs":10,"cejM":1,"cejD":0,"surme":"12–14","kokTamam":"14–16","durum":"kismi","dogrulamaNotu":"Kuron, kök, MD ve BL eşleşti. CEJ eğriliği kaynakta bulunamadı."},
+   "U8":{"kuron":6.5,"kok":11,"MD":8.5,"MDs":6.5,"BL":10,"BLs":9.5,"cejM":1,"cejD":0,"surme":"17–30","kokTamam":"18–25","durum":"kismi","dogrulamaNotu":"Kuron ve kök boyu eşleşti. MD, BL, CEJ ve kök tamamlanma yaşı kaynakta bulunamadı."},
+   "L1":{"kuron":9,"kok":12.5,"MD":5,"MDs":3.5,"BL":6,"BLs":5.3,"cejM":3,"cejD":2,"surme":"6–7","kokTamam":"9–10","durum":"celiskili","dogrulamaNotu":"Kuron boyu kaynaklarda 9,0 ve 9,5 mm olarak geçiyor. Basılı Wheeler baskınızla kontrol edin."},
+   "L2":{"kuron":9.5,"kok":14,"MD":5.5,"MDs":4,"BL":6.5,"BLs":5.8,"cejM":3,"cejD":2,"surme":"7–8","kokTamam":"10","durum":"eslesti"},
+   "L3":{"kuron":11,"kok":16,"MD":7,"MDs":5.5,"BL":7.5,"BLs":7,"cejM":2.5,"cejD":1,"surme":"9–11","kokTamam":"12–15","durum":"eslesti"},
+   "L4":{"kuron":8.5,"kok":14,"MD":7,"MDs":5,"BL":7.5,"BLs":6.5,"cejM":1,"cejD":0,"surme":"10–12","kokTamam":"12–13","durum":"eslesti"},
+   "L5":{"kuron":8,"kok":14.5,"MD":7,"MDs":5,"BL":8,"BLs":7,"cejM":1,"cejD":0,"surme":"11–13","kokTamam":"12–14","durum":"eslesti"},
+   "L6":{"kuron":7.5,"kok":14,"MD":11,"MDs":9,"BL":10.5,"BLs":9,"cejM":1,"cejD":0,"surme":"5,5–7","kokTamam":"9–10","durum":"eslesti"},
+   "L7":{"kuron":7,"kok":13,"MD":10.5,"MDs":8,"BL":10,"BLs":9,"cejM":1,"cejD":0,"surme":"12–14","kokTamam":"14–16","durum":"kismi","dogrulamaNotu":"Kuron, kök, MD ve BL eşleşti. CEJ eğriliği kaynakta bulunamadı."},
+   "L8":{"kuron":7,"kok":11,"MD":10,"MDs":7.5,"BL":9.5,"BLs":9,"cejM":1,"cejD":0,"surme":"17–30","kokTamam":"18–25","durum":"kismi","dogrulamaNotu":"Kuron ve kök boyu eşleşti. MD, BL, CEJ ve kök tamamlanma yaşı kaynakta bulunamadı."}
+  },
+  "sut":{
+   "uA":{"kuron":6,"kok":10,"MD":6.5,"MDs":4.5,"BL":5,"BLs":4,"cejM":1.5,"cejD":1,"surme":"6–10 ay","kokTamam":"1,5–2","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "uB":{"kuron":5.6,"kok":11.4,"MD":5.1,"MDs":3.7,"BL":4.0,"BLs":3.7,"cejM":1.5,"cejD":1,"surme":"8–12 ay","kokTamam":"1,5–2","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "uC":{"kuron":6.5,"kok":13.5,"MD":7,"MDs":5.1,"BL":7,"BLs":5.5,"cejM":1.2,"cejD":0.8,"surme":"16–20 ay","kokTamam":"2,5–3¼","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "uD":{"kuron":5.1,"kok":10,"kokL":10,"MD":7.3,"MDs":5.2,"BL":8.5,"BLs":6.9,"cejM":0.6,"cejD":0,"surme":"11–18 ay","kokTamam":"2–2,5","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "uE":{"kuron":5.7,"kok":11.7,"kokL":11.7,"MD":8.2,"MDs":6.4,"BL":10,"BLs":8.3,"cejM":0.6,"cejD":0,"surme":"20–30 ay","kokTamam":"3","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "lA":{"kuron":5,"kok":9,"MD":4.2,"MDs":3,"BL":4,"BLs":3.5,"cejM":1.2,"cejD":0.8,"surme":"5–8 ay","kokTamam":"1,5–2","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "lB":{"kuron":5.2,"kok":10,"MD":4.1,"MDs":3,"BL":4,"BLs":3.5,"cejM":1.2,"cejD":0.8,"surme":"7–10 ay","kokTamam":"1,5–2","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "lC":{"kuron":6,"kok":11.5,"MD":5,"MDs":3.7,"BL":4.8,"BLs":4,"cejM":1,"cejD":0.6,"surme":"16–20 ay","kokTamam":"2,5–3¼","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "lD":{"kuron":6,"kok":9.8,"MD":7.7,"MDs":6.5,"BL":7,"BLs":5.3,"cejM":0.6,"cejD":0,"surme":"11–18 ay","kokTamam":"2–2,5","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."},
+   "lE":{"kuron":5.5,"kok":11.3,"MD":9.9,"MDs":7.2,"BL":8.7,"BLs":6.4,"cejM":0.6,"cejD":0,"surme":"20–30 ay","kokTamam":"3","durum":"kismi","dogrulamaNotu":"Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı."}
+  },
+  "kaynaklar":[{"ad":"Medical Sutras: Wheeler’dan diş bazında ölçü özetleri","url":"https://medicalsutras.in/post/dimensions-of-teeth-methods-of-measurement","kapsam":"Kalıcı diş ölçüleri (ikincil kaynak)"},{"ad":"AAPD Reference Manual: Dental Growth and Development","url":"https://www.aapd.org/media/Policies_Guidelines/R_DentalGrowth.pdf","kapsam":"Sürme ve kök tamamlanma yaşları"},{"ad":"Süt dişi ölçü tablosu (ders sunumu)","url":"https://www.slideshare.net/slideshow/morphology-of-tooth-rajesh/14750683","kapsam":"Süt dişi ölçüleri (kaynağı belirtilmemiş)"},{"ad":"MB2 CBCT meta-analizi (Martins ve ark. özeti)","url":"https://www.researchgate.net/publication/337759540_Second_mesiobuccal_root_canal_in_maxillary_molars-A_systematic_review_and_meta-analysis_of_prevalence_studies_using_cone_beam_computed_tomography","kapsam":"MB2"},{"ad":"Radix entomolaris meta-analizi (Aung 2022)","url":"https://onlinelibrary.wiley.com/doi/10.1155/2022/9411076","kapsam":"Radix entomolaris"},{"ad":"Radix entomolaris, 15 ülke (J Endod 2023)","url":"https://pubmed.ncbi.nlm.nih.gov/37393948/","kapsam":"Radix entomolaris"},{"ad":"C-şekilli kanal CBCT meta-analizi (IEJ)","url":"https://onlinelibrary.wiley.com/doi/10.1111/iej.13169","kapsam":"C-şekilli kanal"},{"ad":"Premolar CBCT meta-analizi (BMC Oral Health 2024)","url":"https://link.springer.com/article/10.1186/s12903-024-04419-y","kapsam":"Premolar kök ve kanalları"},{"ad":"Asya kesici ve kanin kanal meta-analizi","url":"https://www.sciencedirect.com/science/article/abs/pii/S1349007921001328","kapsam":"Alt kesici kanalları"}]
+ }
+</script>
+</head>
+<body>
+<div id="app">
+ <header>
+  <button class="drawer-btn" id="btnLeft" aria-label="Kontrolleri aç">Kontroller</button>
+  <h1>3D Ağız ve Diş Atlası</h1>
+  <span class="sp"></span>
+  <span id="fps"></span>
+  <div class="seg" id="langSeg" role="group" aria-label="Dil"><button data-v="tr" class="on" title="Türkçe">TR</button><button data-v="en" title="English">EN</button><button data-v="la" title="Latina (anatomik terimler)">LA</button></div>
+  <button class="drawer-btn" id="btnRight" aria-label="Bilgi panelini aç">Bilgi</button>
+ </header>
+
+ <aside id="left" aria-label="Kontroller">
+  <section><h2>Diş ara</h2>
+   <input id="search" type="search" placeholder="36, üst kanin, alt sol molar…" autocomplete="off" aria-label="Diş numarası veya adıyla ara">
+   <div id="results"></div>
+  </section>
+  <section><h2>Dentisyon</h2>
+   <div class="seg" id="segDent"><button data-v="perm" class="on">Kalıcı (32)</button><button data-v="prim">Süt dişleri (20)</button></div>
+  </section>
+  <section><h2>Numaralandırma</h2>
+   <div class="seg" id="segNum"><button data-v="fdi" class="on">FDI</button><button data-v="uni">Universal</button><button data-v="pal">Palmer</button></div>
+  </section>
+  <section><h2>Diş şeması</h2><div id="chart"></div></section>
+  <section><h2>Görünüm</h2>
+   <div class="grid2">
+    <label class="chk"><input type="checkbox" id="cMax" checked>Maksilla</label>
+    <label class="chk"><input type="checkbox" id="cMan" checked>Mandibula</label>
+    <label class="chk"><input type="checkbox" id="cGin" checked>Dişeti</label>
+    <label class="chk" id="l3"><input type="checkbox" id="cThird" checked>3. molarlar</label>
+    <label class="chk"><input type="checkbox" id="cQuad">Kadran rengi</label>
+    <label class="chk"><input type="checkbox" id="cNums">Numaralar</label>
+    <label class="chk"><input type="checkbox" id="cXray">Röntgen modu</label>
+    <label class="chk"><input type="checkbox" id="cLabels">Yüzey etiketi</label>
+   </div>
+   <div class="rowlab" style="margin-top:6px"><span>Dişeti opaklığı</span><span id="gumVal">%86</span></div>
+   <input id="gum" type="range" min="15" max="100" value="86" aria-label="Dişeti opaklığı">
+  </section>
+  <section><h2>Çene açıklığı</h2>
+   <div class="rowlab"><span>Oklüzyon</span><span id="openVal">0 mm</span></div>
+   <input id="open" type="range" min="0" max="100" value="0" aria-label="Çene açıklığı">
+  </section>
+  <section id="varSec"><h2>Anatomik varyasyonlar</h2>
+   <label class="chk"><input type="checkbox" id="vCar">Carabelli tüberkülü (üst 1. molar)</label>
+   <label class="chk"><input type="checkbox" id="vMb2">MB2 kanalı (üst molarlar)</label>
+   <label class="chk"><input type="checkbox" id="vRad">Radix entomolaris (alt 1. molar)</label>
+  </section>
+  <section><h2>Dışa aktar</h2>
+   <button id="btnPng" style="width:100%">Görünümü PNG olarak indir</button>
+  </section>
+ </aside>
+
+ <main id="view">
+  <div id="labels"></div>
+  <div id="tip"></div>
+  <div id="status">İncelemek için bir dişe tıklayın</div>
+  <div id="camBar" role="toolbar" aria-label="Kamera kontrolleri">
+   <button id="camRotate" class="on">Döndür</button><button id="camPan">Kaydır</button>
+   <div class="z"><button id="camIn" aria-label="Yakınlaştır">+</button><button id="camOut" aria-label="Uzaklaştır">−</button></div>
+   <button id="camFit">Ortala</button><button id="camOthers">Komşuları göster</button><button id="camTools">Araçları gizle</button>
+  </div>
+  <div id="tools" role="toolbar" aria-label="Diş inceleme araçları">
+   <div class="g"><span>Hazır görünüm</span><div class="btns" id="viewBtns">
+    <button data-v="occ" id="vOcc">Okluzal</button><button data-v="buc" id="vBuc">Bukkal</button><button data-v="lin" id="vLin">Lingual</button><button data-v="mes">Mezial</button><button data-v="dis">Distal</button>
+   </div></div>
+   <div class="g"><span>Kesit</span><div class="seg" id="segCut"><button data-v="off" class="on">Kapalı</button><button data-v="MD">MD</button><button data-v="BL">BL</button></div></div>
+   <div class="g w"><span>Kesit konumu <b id="cutVal">0 mm</b></span><input id="cut" type="range" min="-100" max="100" value="0" disabled aria-label="Kesit konumu"></div>
+   <div class="g w"><span>Eksende döndür <b id="spinVal">0°</b></span><input id="spin" type="range" min="-180" max="180" value="0" aria-label="Dişi kendi ekseninde döndür"></div>
+   <div class="g"><span>&nbsp;</span><div class="btns"><button id="btnMeasure">Ölçü al</button><button id="btnAuto">Otomatik</button><button id="btnExit">İzoleden çık</button></div></div>
+  </div>
+  <div id="load">Model hazırlanıyor…</div>
+ </main>
+
+ <aside id="right" aria-label="Diş bilgisi ve tasarım"><div class="seg" id="segRight" style="margin-bottom:8px"><button data-v="info" class="on">Bilgi</button><button data-v="design">Tasarım</button></div><div id="info"></div><div id="design" hidden></div></aside>
+</div>
+
+<script type="text/plain" id="geo-worker">
+'use strict';
+/* DİŞ GEOMETRİ MOTORU (Web Worker)
+   Her diş işaretli uzaklık alanı (SDF) olarak tanımlanır, Surface Nets ile mesh'e çevrilir.
+   Yerel eksen: +X mezial, +Y okluzal/insizal, +Z bukkal/labial; orijin CEJ; birim mm.
+   Kuron gelişim loblarından kurulur: tüberkül, üçgen sırt, marjinal sırt, oblik sırt, fissür.
+   Mine kalınlığı, oda boyutu ve kanal çapları şematiktir (doğrulanmalı). */
+const TAU = Math.PI * 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const ease = t => t * t * (3 - 2 * t);
+const sm = (a, b, x) => ease(clamp((x - a) / (b - a)));
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+const smax = (a, b, k) => -smin(-a, -b, k);
+const profile = (v, p, s, e) => v < p ? lerp(s, 1, ease(v / p)) : lerp(1, e, ease((v - p) / (1 - p)));
+
+function capsule(x, y, z, a, b, r1, r2) {
+  const px = x - a[0], py = y - a[1], pz = z - a[2], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2];
+  const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz));
+  const dx = px - bx * h, dy = py - by * h, dz = pz - bz * h;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) - (r1 + (r2 - r1) * h);
+}
+function ellipsoid(x, y, z, c, r) {
+  const X = (x - c[0]) / r[0], Y = (y - c[1]) / r[1], Z = (z - c[2]) / r[2];
+  const k0 = Math.sqrt(X * X + Y * Y + Z * Z), a = X / r[0], b = Y / r[1], e = Z / r[2], k1 = Math.sqrt(a * a + b * b + e * e);
+  return k1 < 1e-6 ? -Math.min(r[0], r[1], r[2]) : k0 * (k0 - 1) / k1;
+}
+function outline(m, th) {
+  const c = Math.cos(th), s = Math.sin(th), e = 2 / m.n;
+  let x = Math.sign(c) * Math.abs(c) ** e, z = Math.sign(s) * Math.abs(s) ** e;
+  if (z < 0) x *= 1 + m.ling * z;
+  x += (m.skew || 0) * z;
+  return [x, z];
+}
+
+function resolveRoots(m, d) {
+  const ac = d.MDs / 2, bc = d.BLs / 2;
+  if (m.roots.single) return { trunk: 1.6, list: [{ single: true, x0: 0, z0: 0, y0: 0, x1: 0, z1: 0, len: d.kok, rx: ac * .98, rz: bc * .98, cx: m.roots.cx, cz: m.roots.cz, canals: m.roots.canals, n: 'Kök' }] };
+  const scale = d.kok / 13, trunk = Math.min(m.roots.trunk * scale, d.kok * .55);
+  return { trunk, list: m.roots.list.map(r => ({ ...r, x0: r.x * ac, z0: r.z * bc, y0: -trunk * .5, x1: r.ax * ac * 1.15, z1: r.az * bc * 1.15, len: (r.L && d.kokL ? d.kokL : d.kok) * (r.lenF || 1), rx: r.rx * ac * 1.34, rz: r.rz * bc * 1.12 })) };
+}
+
+function makeTooth(d, m, primary, fit) {
+  const a = d.MD / 2, b = d.BL / 2, CL = d.kuron, post = m.fam === 'posterior', canine = m.fam === 'canine';
+  const size = primary ? .62 : 1, H = post ? CL * .68 : CL, R = resolveRoots(m, d), trunkH = R.trunk;
+  const F = fit || { sx: 1, sy: 1, sz: 1, sr: 1 };
+  const P = new Float32Array(720);
+  for (let i = 0; i < 5760; i++) {
+    const [x, z] = outline(m, i / 5760 * TAU), k = Math.min(719, ((Math.atan2(z, x) + Math.PI) / TAU * 720) | 0);
+    P[k] = Math.max(P[k], Math.sqrt(x * x + z * z));
+  }
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 720; i++) if (!P[i]) P[i] = P[(i + 719) % 720] || P[(i + 1) % 720];
+
+  /* Lob yerleşimi */
+  const tx = a * m.topA, tz = b * m.topB, cusps = [], ridges = [];
+  if (post) {
+    const maxH = Math.max(...m.cusps.map(c => c.h));
+    for (const c of m.cusps) {
+      const carabelli = c.n === 'Carabelli';
+      const y = carabelli ? CL * .52 : lerp(H, CL, c.h / maxH);
+      const tip = [c.u * tx, y, c.w * tz];
+      const base = [c.u * tx * .9, H * .66, c.w * tz * .94];
+      const r1 = (carabelli ? .75 : Math.min(a, b) * c.s * 1.12) * (primary ? .9 : 1), r2 = carabelli ? .4 : .34 * size;
+      cusps.push({ tip, base, r1, r2, n: c.n, carabelli });
+      if (!carabelli) ridges.push({ a: [c.u * tx, lerp(H, y, .82), c.w * tz], b: [c.u * tx * .62, lerp(H * .9, y, .2), c.w * tz * .56], r1: .5 * size, r2: .74 * size });
+    }
+    const real = cusps.filter(c => !c.carabelli);
+    const end = sgn => {
+      const s = real.filter(c => c.tip[0] * sgn > 0); if (s.length < 2) { const g = real.slice().sort((p, q) => (q.tip[0] - p.tip[0]) * sgn); s.length = 0; s.push(g[0], g[1] || g[0]); }
+      const bu = s.reduce((p, q) => q.tip[2] > p.tip[2] ? q : p), li = s.reduce((p, q) => q.tip[2] < p.tip[2] ? q : p);
+      const yM = lerp(H, CL, .34), xM = sgn * tx * .9;
+      ridges.push({ a: [lerp(bu.tip[0], xM, .75), lerp(bu.tip[1], yM, .75), bu.tip[2] * .8], b: [xM, yM, 0], r1: .62 * size, r2: .66 * size });
+      ridges.push({ a: [lerp(li.tip[0], xM, .75), lerp(li.tip[1], yM, .75), li.tip[2] * .8], b: [xM, yM, 0], r1: .62 * size, r2: .66 * size });
+    };
+    end(1); end(-1);
+    if (['U6', 'U7', 'uE'].includes(m.code)) {          // Oblik sırt: meziopalatinal → distobukkal
+      const ml = cusps.find(c => /Meziopalatinal/.test(c.n)), db = cusps.find(c => /Distobukkal/.test(c.n));
+      if (ml && db) ridges.push({ a: [ml.tip[0], lerp(H, ml.tip[1], .45), ml.tip[2]], b: [db.tip[0], lerp(H, db.tip[1], .45), db.tip[2]], r1: .6, r2: .6, low: true });
+    }
+  }
+  const occLines = [], real0 = cusps.filter(c => !c.carabelli);
+  let fossaY = 0, bridgedPair = null;
+  if (post) {
+    const minTip = Math.min(...real0.map(c => c.tip[1]));
+    fossaY = m.code === 'L4' ? minTip - CL * .08 : Math.min(minTip - CL * .2, CL * .7);
+    const seg = (a, b, k) => occLines.push({ a, b, k });
+    for (const c of real0) {
+      c.slope = clamp((c.tip[1] - fossaY) / Math.max(.9, Math.hypot(c.tip[0], c.tip[2])), .42, 1.05) * (.5 / Math.max(.34, c.r1 / Math.min(a, b) / 1.12)) ** .35;
+      seg([c.tip[0], c.tip[1] - .04, c.tip[2]], [c.tip[0] * .24, lerp(fossaY, c.tip[1], .2), c.tip[2] * .24], .86);   // Üçgen sırt
+    }
+    const marginEnd = sgn => {
+      let s = real0.filter(c => c.tip[0] * sgn > 0); if (s.length < 2) s = real0.slice().sort((p, q) => (q.tip[0] - p.tip[0]) * sgn).slice(0, 2);
+      const bu = s.reduce((p, q) => q.tip[2] > p.tip[2] ? q : p), li = s.reduce((p, q) => q.tip[2] < p.tip[2] ? q : p);
+      const yM = lerp(fossaY, Math.min(bu.tip[1], li.tip[1]), .62), mid = [sgn * tx * 1.04, yM, (bu.tip[2] + li.tip[2]) * .12];
+      seg([bu.tip[0], bu.tip[1] - .08, bu.tip[2]], mid, .62); seg([li.tip[0], li.tip[1] - .08, li.tip[2]], mid, .62);
+    };
+    marginEnd(1); marginEnd(-1);
+    const bridge = (p, q, lift) => { const mid = [(p.tip[0] + q.tip[0]) / 2, fossaY + lift, (p.tip[2] + q.tip[2]) / 2]; seg([p.tip[0], p.tip[1] - .1, p.tip[2]], mid, .78); seg([q.tip[0], q.tip[1] - .1, q.tip[2]], mid, .78); };
+    if (['U6', 'U7', 'uE'].includes(m.code)) { const ml = real0.find(c => /Meziopalatinal/.test(c.n)), db = real0.find(c => /Distobukkal/.test(c.n)); if (ml && db) { bridge(ml, db, CL * .13); bridgedPair = [real0.indexOf(ml), real0.indexOf(db)]; } }   // Oblik sırt
+    if (m.code === 'L4') { bridge(real0[0], real0[1], CL * .12); bridgedPair = [0, 1]; }                                                      // Transvers sırt
+  }
+  /* Tüberkül lobları yuvarlak tepeli konilerdir; iki lobun eşitlendiği hat gelişimsel oluğu verir.
+     Hafif alan bükmesi olukları doğal, kıvrımlı bir seyre sokar. */
+  let T1 = -1e9, T2 = -1e9, I1 = -1, I2 = -1;
+  function cones(x, z) {
+    const wx = x + .2 * Math.sin(z * 1.7 + .8 + a), wz = z + .16 * Math.sin(x * 1.9 + 2.1 + b);
+    T1 = T2 = -1e9; I1 = I2 = -1;
+    for (let i = 0; i < real0.length; i++) {
+      const c = real0[i], dx = wx - c.tip[0], dz = wz - c.tip[2], q = c.tip[1] - c.slope * (Math.sqrt(dx * dx + dz * dz + .81) - .9);
+      if (q > T1) { T2 = T1; I2 = I1; T1 = q; I1 = i; } else if (q > T2) { T2 = q; I2 = i; }
+    }
+  }
+  function occH(x, z) {
+    cones(x, z);
+    let v = smax(fossaY, T1, .3); if (T2 > -1e8) v = smax(v, T2, .3);
+    for (const l of occLines) {
+      const ux = l.b[0] - l.a[0], uz = l.b[2] - l.a[2], q = clamp(((x - l.a[0]) * ux + (z - l.a[2]) * uz) / (ux * ux + uz * uz || 1)), px = x - l.a[0] - ux * q, pz = z - l.a[2] - uz * q;
+      v = smax(v, lerp(l.a[1], l.b[1], q) - l.k * (Math.sqrt(px * px + pz * pz + .2) - .447), .36);
+    }
+    return v;
+  }
+  const ant = !post ? {
+    cing: [0, CL * .2, -b * (canine ? .66 : .7)], cingR: [a * .62, CL * .24, b * .4],
+    fossa: [0, CL * .62, -b * 1.14], fossaR: [a * (canine ? .42 : .62), CL * .36, b * .5],
+    mrM: [[tx * .8, CL * (canine ? .72 : .86), -b * .1], [a * .46, CL * .24, -b * .62]], mrD: [[-tx * .8, CL * (canine ? .7 : .83), -b * .1], [-a * .46, CL * .24, -b * .62]],
+    labTop: [m.u0 ? m.u0 * tx : 0, CL * .84, b * .16], labBot: [0, CL * .24, b * .86],
+    linTop: [m.u0 ? m.u0 * tx : 0, CL * .84, -b * .1], linBot: [0, CL * .3, -b * .7],
+  } : null;
+
+  function edgeY(x) {
+    const u = clamp(x / tx, -1.2, 1.2);
+    if (canine) { const k = u > m.u0 ? (u - m.u0) / (1 - m.u0) : (m.u0 - u) / (1 + m.u0), q = Math.sqrt(k * k + .012) - .11; return CL * (1 - .25 * Math.min(1.2, Math.max(0, q)) ** 1.1); }
+    const c1 = sm(.58, 1, u), c2 = sm(.46, 1, -u);
+    let E = CL * (1 - .2 * (m.cm * 2 * c1 * c1 + m.cd * 2 * c2 * c2));
+    if (m.mam) E += .045 * Math.cos(u * Math.PI * 3) - .045;       // Yetişkinde mamelonlar aşınmış, kenar neredeyse düzdür
+    return E;
+  }
+  function body(x, y, z) {
+    let fa, fb;
+    if (y >= 0) {
+      const v = Math.min(y / (post ? CL * 1.04 : H), 1), side = (clamp(z / b, -1, 1) + 1) / 2;
+      fa = profile(v, post ? .62 : .74, d.MDs / d.MD, m.topA);
+      fb = profile(v, lerp(.5, .25, side), d.BLs / d.BL, post ? m.topB : Math.max(m.topB, canine ? .32 : .36));
+    } else { const t = clamp(-y / trunkH); fa = d.MDs / d.MD * (1 - .2 * t * t); fb = d.BLs / d.BL * (1 - .16 * t * t); }
+    const ra = a * fa, rb = b * fb, X = x / ra, Z = z / rb, rho = Math.sqrt(X * X + Z * Z), rr = Math.sqrt(x * x + z * z);
+    const Rr = P[Math.min(719, ((Math.atan2(Z, X) + Math.PI) / TAU * 720) | 0)];
+    let dd = rho > 1e-4 ? (rho - Rr) * rr / rho : -Math.min(ra, rb) * Rr;
+    if (post) dd = smax(dd, y - CL * 1.04, .4);
+    else {
+      dd = smax(dd, y - edgeY(x), .6);
+    }
+    return smax(dd, -trunkH - y, 1.5);
+  }
+
+  function crownNC(x, y, z) {
+    let v = body(x, y, z);
+    if (v > 4.2 || (y < CL * .05 && post)) return v;   // Uzak noktada lob hesabı gereksiz
+    if (post) {
+      if (y > CL * .3) v = smax(v, (y - occH(x, z)) / 1.16, .7);
+      for (const c of cusps) if (c.carabelli) v = smin(v, capsule(x, y, z, c.base, c.tip, c.r1, c.r2), .5);
+      return v;
+    }
+    v = smin(v, ellipsoid(x, y, z, ant.cing, ant.cingR), .7);
+    v = smax(v, -ellipsoid(x, y, z, ant.fossa, ant.fossaR), 1.0);
+    v = smin(v, capsule(x, y, z, ant.mrM[0], ant.mrM[1], .36 * size, .55 * size), .4);
+    v = smin(v, capsule(x, y, z, ant.mrD[0], ant.mrD[1], .36 * size, .55 * size), .4);
+    if (canine) {
+      v = smin(v, capsule(x, y, z, ant.labTop, ant.labBot, .5 * size, .9 * size), .75);
+      v = smin(v, capsule(x, y, z, ant.linTop, ant.linBot, .45 * size, .7 * size), .55);
+    }
+    return smax(v, y - edgeY(x), .55);
+  }
+  /* Fissürler: komşu tüberküller arasındaki Voronoi sınırı boyunca oyulur */
+  function grooveAt(x, z) {
+    cones(x, z); if (I2 < 0) return 0;
+    const g = (T1 - T2) / (.085 * Math.max(.75, size));
+    let q = Math.exp(-g * g);
+    if (bridgedPair && bridgedPair.includes(I1) && bridgedPair.includes(I2)) q *= .12;   // Oblik/transvers sırt oluğu kesmez
+    return q * (1 - sm(.56, .82, Math.abs(x) / tx));
+  }
+  function carve(x, y, z) {
+    if (!post || y < CL * .44) return 0;
+    return (.15 * size) * (m.fissure ?? 1) * grooveAt(x, z) * sm(CL * .54, CL * .7, y);
+  }
+  function rootD(r, x, y, z) {
+    const t = (r.y0 - y) / (r.y0 + r.len), c = clamp(t), f = .17 + .83 * (1 - c ** 1.65);
+    const cx = lerp(r.x0, r.x1, c) + r.cx * c * c, cz = lerp(r.z0, r.z1, c) + r.cz * c * c;
+    const rx = r.rx * f, rz = r.rz * f, zn = (z - cz) / rz;
+    const g = r.rz > r.rx * 1.15 ? .24 : .1, rxE = rx * (1 - g * Math.exp(-zn * zn * 3) * sm(.05, .3, c));
+    const X = (x - cx) / rxE, rho = Math.sqrt(X * X + zn * zn);
+    let v = (rho - 1) * Math.min(rxE, rz);
+    v = smax(v, y - (r.y0 + 1), .4);
+    return smax(v, -r.len - y, .3 * size);
+  }
+  function roots(x, y, z) {
+    let v = 1e9;
+    for (const r of R.list) v = v === 1e9 ? rootD(r, x, y, z) : smin(v, rootD(r, x, y, z), .8);
+    return v;
+  }
+  const baseOuter = (x, y, z) => y > 2.2 ? crownNC(x, y, z) : smin(crownNC(x, y, z), roots(x, y, z), R.list.length > 1 ? 1.9 : .7);
+  const cejAt = (x, z) => { const c = Math.cos(Math.atan2(z / b, x / a)); return (c > 0 ? d.cejM : d.cejD) * Math.abs(c) ** 3; };
+
+  /* Ölçü oturtma: kuron ve kök ayrı ölçeklenir */
+  const W = { x: 0, y: 0, z: 0 };
+  const warp = (x, y, z) => {
+    const w = sm(-.6, 1.2, y);
+    W.x = x / lerp(1, F.sx, w); W.z = z / lerp(1, F.sz, w);
+    W.y = y >= 0 ? y / F.sy : y / F.sr;
+  };
+  const enamel = (x, y, z) => { warp(x, y, z); const X = W.x, Y = W.y, Z = W.z; const c = cejAt(X, Z); return smax(baseOuter(X, Y, Z) + carve(X, Y, Z) - .012 + .07 * (1 - sm(c, c + .5, Y)), c - .3 - Y, .1); };
+  const dentin = (x, y, z) => {
+    warp(x, y, z); const X = W.x, Y = W.y, Z = W.z, c = cejAt(X, Z);
+    const e = sm(c - .1, c + 1.5, Y) * lerp((post ? 1.05 : .7) * size, (post ? 2 : 1.25) * size, sm(CL * .45, CL, Y));
+    return baseOuter(X, Y, Z) + .02 + e;
+  };
+  const floor = post ? -trunkH * .32 : -2;
+  const wall = (post ? 2.65 : 2.05) * size, roofCap = CL * (post ? .63 : .58);
+  const roofY = CL * .22;
+  const horns = post ? cusps.filter(c => !c.carabelli).map(c => {
+    const k = clamp((c.tip[1] - H) / (CL - H), .2, 1);
+    return { a: [c.tip[0] * .5, roofY - .3, c.tip[2] * .5], b: [c.tip[0] * .62, roofY + CL * .13 * k, c.tip[2] * .62], r1: .62 * size, r2: .2 * size };
+  }) : [];
+  const canals = [];
+  for (const r of R.list) for (const c of r.canals) canals.push({ r, c, base: Math.min(r.rx, r.rz * (r.canals.length > 1 ? .5 : 1)) * .22 });
+  function canalD(k, x, y, z, boost) {
+    const { r, c, base } = k, yEnd = -r.len * .975, y0 = floor + .7;
+    const q = clamp((y0 - y) / (y0 - yEnd)), t = clamp((r.y0 - y) / (r.y0 + r.len)), fade = (1 - t) ** .75;
+    const px = lerp(r.x0, r.x1, t) + r.cx * t * t + c.dx * r.rx * fade, pz = lerp(r.z0, r.z1, t) + r.cz * t * t + c.dz * r.rz * fade;
+    const sx = (r.single ? 0 : r.x0 * .55) + c.dx * r.rx * .6, sz = (r.single ? 0 : r.z0 * .55) + c.dz * r.rz * .6, bl = sm(0, .26, q);
+    const cx = lerp(sx, px, bl), cz = lerp(sz, pz, bl), rad = lerp(base, .1, q ** .72) + boost;
+    const dx = x - cx, dz = (z - cz) / 1.25;
+    let v = Math.sqrt(dx * dx + dz * dz) - rad;
+    v = smax(v, y - y0, .15);
+    return smax(v, yEnd - y, .08);
+  }
+  const chamber = (X, Y, Z) => {
+    if (post) {
+      let v = smax(body(X, Y, Z) + wall * .86, Y - roofY, .7);
+      for (const h of horns) v = smin(v, capsule(X, Y, Z, h.a, h.b, h.r1, h.r2), .45);
+      return smax(v, floor - Y, .55);
+    }
+    let v = baseOuter(X, Y, Z) + wall + .75 * sm(CL * .25, CL * .65, Y);
+    v = smax(v, floor - Y, .55);
+    return smax(v, Y - roofCap, .5);
+  };
+  const pulp = boost => (x, y, z) => {
+    warp(x, y, z); const X = W.x, Y = W.y, Z = W.z; let v = chamber(X, Y, Z);
+    for (const k of canals) v = smin(v, canalD(k, X, Y, Z, boost), .32);
+    return v;
+  };
+  const pulpId = (x, y, z) => {
+    warp(x, y, z); const X = W.x, Y = W.y, Z = W.z; let best = -1, bd = chamber(X, Y, Z) + .05;
+    canals.forEach((k, i) => { const q = canalD(k, X, Y, Z, 0); if (q < bd) { bd = q; best = i; } });
+    return best;
+  };
+  let ex = 0, ez = 0, maxLen = 0;
+  for (const r of R.list) { ex = Math.max(ex, Math.abs(r.x1) + Math.abs(r.cx) + r.rx); ez = Math.max(ez, Math.abs(r.z1) + Math.abs(r.cz) + r.rz); maxLen = Math.max(maxLen, r.len); }
+  const bounds = { x0: -Math.max(a, ex) - 1.4, x1: Math.max(a, ex) + 1.4, y0: -maxLen * Math.max(1, F.sr) - 1, y1: CL * Math.max(1, F.sy) + 1, z0: -Math.max(b, ez) - 1.4, z1: Math.max(b, ez) + 1.4 };
+  const outer = (x, y, z) => { warp(x, y, z); const X = W.x, Y = W.y, Z = W.z; return baseOuter(X, Y, Z) + carve(X, Y, Z); };
+  const groove = (x, y, z) => { if (!post || y < CL * .4) return 0; warp(x, y, z); return grooveAt(W.x, W.z) * sm(CL * .4, CL * .6, W.y); };
+  return { groove, outer, enamel, dentin, pulp, pulpId, bounds, cusps, CL, maxLen, canals, cej: (x, z) => cejAt(x / F.sx, z / F.sz) };
+}
+
+/* Surface Nets: kaba ızgara ile dar bant, ardından yüzeye Newton izdüşümü ve SDF gradyanından normal */
+function surfaceNets(f, B, h, shade, iters = 2, manifold = false) {
+  const nx = Math.ceil((B.x1 - B.x0) / h) + 1, ny = Math.ceil((B.y1 - B.y0) / h) + 1, nz = Math.ceil((B.z1 - B.z0) / h) + 1;
+  const n = nx * ny * nz, V = new Float32Array(n), done = new Uint8Array(n), S = 4, band = S * h * 2.6;
+  const at = (i, j, k) => i + nx * (j + ny * k);
+  const cx = Math.ceil((nx - 1) / S) + 1, cy = Math.ceil((ny - 1) / S) + 1, cz = Math.ceil((nz - 1) / S) + 1, C = new Float32Array(cx * cy * cz);
+  for (let k = 0, q = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) C[q++] = f(B.x0 + i * S * h, B.y0 + j * S * h, B.z0 + k * S * h);
+  const cAt = (i, j, k) => C[i + cx * (j + cy * k)];
+  for (let k = 0; k < cz - 1; k++) for (let j = 0; j < cy - 1; j++) for (let i = 0; i < cx - 1; i++) {
+    let mn = 1e9, mx = -1e9;
+    for (let m = 0; m < 8; m++) { const q = cAt(i + (m & 1), j + (m >> 1 & 1), k + (m >> 2 & 1)); if (q < mn) mn = q; if (q > mx) mx = q; }
+    const near = mn < band && mx > -band, sign = mn + mx > 0 ? 1e3 : -1e3;
+    for (let c = k * S; c <= Math.min(nz - 1, (k + 1) * S); c++) for (let b = j * S; b <= Math.min(ny - 1, (j + 1) * S); b++) for (let a = i * S; a <= Math.min(nx - 1, (i + 1) * S); a++) {
+      const q = at(a, b, c);
+      if (near) { if (done[q] !== 2) { V[q] = f(B.x0 + a * h, B.y0 + b * h, B.z0 + c * h); done[q] = 2; } }
+      else if (!done[q]) { V[q] = sign; done[q] = 1; }
+    }
+  }
+  if (manifold) {                               // Belirsiz ızgara desenlerini kapat: her kenar tam iki üçgene ait olur
+    const FACES = [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]], OPP = [[0, 7], [1, 6], [2, 5], [3, 4]], q = new Int32Array(8);
+    for (let pass = 0; pass < 24; pass++) {
+      let changed = 0;
+      for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        let mask = 0, cnt = 0;
+        for (let m = 0; m < 8; m++) { q[m] = at(i + (m & 1), j + (m >> 1 & 1), k + (m >> 2 & 1)); if (V[q[m]] < 0) { mask |= 1 << m; cnt++; } }
+        if (!mask || mask === 255) continue;
+        const fill = list => { let best = -1; for (const m of list) if (V[q[m]] >= 0 && (best < 0 || V[q[m]] < V[q[best]])) best = m; if (best >= 0) { V[q[best]] = -1e-4; changed++; mask |= 1 << best; cnt++; } };
+        for (const F of FACES) {
+          const a = mask >> F[0] & 1, b = mask >> F[1] & 1, c = mask >> F[2] & 1, e = mask >> F[3] & 1;
+          if (a === c && b === e && a !== b) fill(F);
+        }
+        if (cnt === 2 || cnt === 6) for (const [a, b] of OPP) {
+          const ia = mask >> a & 1, ib = mask >> b & 1;
+          if (cnt === 2 && ia && ib) { fill([0, 1, 2, 3, 4, 5, 6, 7]); break; }
+          if (cnt === 6 && !ia && !ib) { fill([a, b]); break; }
+        }
+      }
+      if (!changed) break;
+    }
+  }
+  const map = new Int32Array(n).fill(-1), pos = [], idx = [];
+  const E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]], g = new Float32Array(8);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let mask = 0;
+    for (let m = 0; m < 8; m++) { const q = V[at(i + (m & 1), j + (m >> 1 & 1), k + (m >> 2 & 1))]; g[m] = q; if (q < 0) mask |= 1 << m; }
+    if (!mask || mask === 255) continue;
+    let sx = 0, sy = 0, sz = 0, c = 0;
+    for (const [p, q] of E) {
+      if ((g[p] < 0) === (g[q] < 0)) continue;
+      const t = g[p] / (g[p] - g[q]);
+      sx += lerp(p & 1, q & 1, t); sy += lerp(p >> 1 & 1, q >> 1 & 1, t); sz += lerp(p >> 2 & 1, q >> 2 & 1, t); c++;
+    }
+    map[at(i, j, k)] = pos.length / 3;
+    pos.push(B.x0 + (i + sx / c) * h, B.y0 + (j + sy / c) * h, B.z0 + (k + sz / c) * h);
+  }
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? idx.push(a, c, b, a, d, c) : idx.push(a, b, c, a, c, d); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const v0 = V[at(i, j, k)], inside = v0 < 0;
+    if (inside !== (V[at(i + 1, j, k)] < 0)) quad(map[at(i, j - 1, k - 1)], map[at(i, j, k - 1)], map[at(i, j, k)], map[at(i, j - 1, k)], !inside);
+    if (inside !== (V[at(i, j + 1, k)] < 0)) quad(map[at(i - 1, j, k - 1)], map[at(i - 1, j, k)], map[at(i, j, k)], map[at(i, j, k - 1)], !inside);
+    if (inside !== (V[at(i, j, k + 1)] < 0)) quad(map[at(i - 1, j - 1, k)], map[at(i, j - 1, k)], map[at(i, j, k)], map[at(i - 1, j, k)], !inside);
+  }
+  const count = pos.length / 3, P = new Float32Array(pos), N = new Float32Array(count * 3), COL = shade ? new Float32Array(count * 3) : null, e = Math.min(.05, h * .3);
+  const grad = (x, y, z, o) => {
+    const a = f(x + e, y - e, z - e), b = f(x - e, y - e, z + e), c = f(x - e, y + e, z - e), d = f(x + e, y + e, z + e);
+    o[0] = a - b - c + d; o[1] = -a - b + c + d; o[2] = -a + b - c + d;
+    const l = Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) || 1; o[0] /= l; o[1] /= l; o[2] /= l; o[3] = l / (4 * e);
+  };
+  const G = [0, 0, 0, 1];
+  for (let v = 0; v < count; v++) {
+    let x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+    for (let it = 0; it < iters; it++) {
+      grad(x, y, z, G); const q = clamp(f(x, y, z) / Math.max(.35, G[3]), -h * .7, h * .7);
+      x -= G[0] * q; y -= G[1] * q; z -= G[2] * q;
+    }
+    grad(x, y, z, G);
+    P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; N[v * 3] = G[0]; N[v * 3 + 1] = G[1]; N[v * 3 + 2] = G[2];
+    if (shade) {
+      const o1 = clamp(f(x + G[0] * .35, y + G[1] * .35, z + G[2] * .35) / .35), o2 = clamp(f(x + G[0] * 1.1, y + G[1] * 1.1, z + G[2] * 1.1) / 1.1);
+      const c = shade(x, y, z, lerp(.42, 1, o1 * .55 + o2 * .45));
+      COL[v * 3] = c[0]; COL[v * 3 + 1] = c[1]; COL[v * 3 + 2] = c[2];
+    }
+  }
+  return { pos: P, nor: N, col: COL, idx: new Uint32Array(idx) };
+}
+
+/* =====================================================================
+   KRON PREPARASYONU — SDF: marjin hattı CEJ'yi izler, aksiyal duvar yerleştirme yönüne (+Y) konverjdir.
+   Eksen: +X mezial, +Y okluzal, +Z bukkal. Birim mm. Eğitim modelidir.
+   ===================================================================== */
+function makePrep(t, P, d, upper, post) {
+  const N = 360, R = new Float32Array(N), Yc = new Float32Array(N), K = new Float32Array(N), tanA = Math.tan(P.taper / 2 * Math.PI / 180), CL = d.kuron, b = d.BL / 2;
+  for (let i = 0; i < N; i++) {
+    const th = i / N * TAU, c = Math.cos(th), s = Math.sin(th), yAt = q => t.cej(q * c, q * s) + P.level;
+    let r = .2; while (r < 16 && t.outer(r * c, yAt(r), r * s) < 0) r += .08;
+    let lo = r - .08, hi = r;
+    for (let k = 0; k < 10; k++) { const q = (lo + hi) / 2; t.outer(q * c, yAt(q), q * s) < 0 ? lo = q : hi = q; }
+    R[i] = (lo + hi) / 2; Yc[i] = yAt(R[i]);
+  }
+  const blur = A => { for (let pass = 0; pass < 2; pass++) { const o = A.slice(); for (let i = 0; i < N; i++) { let q = 0; for (let w = -4; w <= 4; w++) q += o[(i + w + N) % N]; A[i] = q / 9; } } };
+  blur(R); blur(Yc);
+  for (let i = 0; i < N; i++) { const dR = (R[(i + 1) % N] - R[(i + N - 1) % N]) / (2 * TAU / N); K[i] = Math.min(1.6, Math.sqrt(1 + (dR / R[i]) ** 2)); }
+  let LR = 0, LY = 0, LK = 1;
+  const look = (x, z) => { let q = Math.atan2(z, x) / TAU * N; if (q < 0) q += N; const i = Math.min(N - 1, q | 0), f = q - i, j = (i + 1) % N; LR = lerp(R[i], R[j], f); LY = lerp(Yc[i], Yc[j], f); LK = lerp(K[i], K[j], f); return Math.sqrt(x * x + z * z); };
+  const occ = post
+    ? (x, y, z) => { const q = lerp(P.occN, P.occF, sm(-.2 * b, .2 * b, upper ? -z : z)), w = sm(CL * .3, CL * .55, y); return Math.max(t.outer(x, y + q * 1.2 * w, z), t.outer(x, y, z) + q * sm(CL * .42, CL * .62, y)); }
+    : (x, y, z) => t.outer(x, y + P.occF * sm(CL * .35, CL * .7, y), z);
+  const core = (x, y, z) => {
+    const q = occ(x, y, z), r = look(x, z), h = Math.max(0, y - LY), wall = (r - (LR - (lerp(P.margin, Math.max(P.margin, P.axial), sm(0, .6, h)) + h * tanA) * LK)) / LK;
+    const low = P.finish === 'omuz' ? y - LY : ((y - LY - P.margin) + (r - (LR - P.margin * LK)) / LK) / Math.SQRT2;
+    return smin(smax(wall, q, .55), low, .3);
+  };
+  const prep = (x, y, z) => { const o = t.outer(x, y, z); return Math.max(o, core(x, y, z)); };
+  const rest = (x, y, z) => {                    // Restorasyon = anatomik dış yüzey − (güdük + siman aralığı)
+    const o = t.outer(x, y, z), p = prep(x, y, z); look(x, z);
+    return Math.max(o, lerp(P.gapM, P.gap, sm(0, 1, y - LY)) - p);
+  };
+  let minY = 1e9; for (let i = 0; i < N; i++) minY = Math.min(minY, Yc[i]);
+  return { prep, rest, look, minY, get LY() { return LY; } };
+}
+function along(f, x, y, z, nx, ny, nz, max, sign = -1) {     // Normal boyunca f'nin işaret değiştirdiği mesafe
+  let s = .03; while (s < max && sign * f(x + nx * s, y + ny * s, z + nz * s) > 0) s += .06;
+  if (s >= max) return max;
+  let a = Math.max(0, s - .06), c = s;
+  for (let i = 0; i < 6; i++) { const q = (a + c) / 2; sign * f(x + nx * q, y + ny * q, z + nz * q) > 0 ? a = q : c = q; }
+  return (a + c) / 2;
+}
+const pct = (A, p) => { if (!A.length) return null; const s = Float32Array.from(A).sort(); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
+const mean = A => A.length ? A.reduce((p, q) => p + q, 0) / A.length : null;
+function prepAnalysis(t, S, P, mesh, d, post) {
+  const n = mesh.pos.length / 3, th = new Float32Array(n).fill(-1), rdt = new Float32Array(n).fill(99), tar = new Float32Array(n), pf = t.pulp(0), CL = d.kuron, b = d.BL / 2;
+  const O = [], SIDE = { M: [], D: [], B: [], L: [] }, RD = [], gaps = []; let under = 0, axialN = 0;
+  const pg = (x, y, z) => { const e = .04, a = pf(x + e, y - e, z - e), q = pf(x - e, y - e, z + e), c = pf(x - e, y + e, z - e), g = pf(x + e, y + e, z + e); return Math.max(.35, Math.hypot(a - q - c + g, -a - q + c + g, -a + q - c + g) / (4 * e)); };
+  for (let i = 0; i < n; i++) {
+    const x = mesh.pos[i * 3], y = mesh.pos[i * 3 + 1], z = mesh.pos[i * 3 + 2], nx = mesh.nor[i * 3], ny = mesh.nor[i * 3 + 1], nz = mesh.nor[i * 3 + 2];
+    S.look(x, z); const Y = S.LY;
+    if (y < Y + .02 || t.outer(x, y, z) > -.03) continue;
+    const q = along(t.outer, x, y, z, nx, ny, nz, 5); th[i] = q;
+    const isOcc = post ? ny > .55 && y > CL * .45 : ny > .78 && y > CL * .68, band = y < Y + P.margin + .35;
+    tar[i] = isOcc ? (post ? lerp(P.occN, P.occF, sm(-.2 * b, .2 * b, P.upper ? -z : z)) : P.occF) : band ? P.margin : P.axial;
+    if (isOcc) O.push(post ? q : along(t.outer, x, y, z, 0, 1, 0, 5));   // İnsizal redüksiyon uzun eksen boyunca ölçülür
+    else if (!band && Math.abs(ny) < .4) { (Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? SIDE.M : SIDE.D) : (nz > 0 ? SIDE.B : SIDE.L)).push(q); axialN++; if (ny < -.03) under++; }
+    const v = pf(x, y, z) / pg(x, y, z); rdt[i] = v; RD.push(v);
+    if (i % 7 === 0 && y > Y + 1.1) { const g = along(S.rest, x, y, z, nx, ny, nz, .5, 1); if (g < .5) gaps.push(g); }
+  }
+  const radAt = (c, s, y) => { let r = .2; while (r < 14 && S.prep(r * c, y, r * s) < 0) r += .04; return r - .02; };
+  const AX = { M: [1, 0], D: [-1, 0], B: [0, 1], L: [0, -1] }, W = {};
+  for (const [k, [c, s]] of Object.entries(AX)) {
+    const r0 = (() => { let r = .2; const yy = q => { S.look(q * c, q * s); return S.LY; }; while (r < 14 && t.outer(r * c, yy(r), r * s) < 0) r += .04; return r; })();
+    S.look(r0 * c, r0 * s); const Y = S.LY, y1 = Y + P.margin + .5; let top = y1, prev = radAt(c, s, y1);
+    const wallTop = (cc, ss) => { let tp = y1, pv = radAt(cc, ss, y1); for (let y = y1 + .08; y < CL + 1; y += .08) { const q = radAt(cc, ss, y); if (pv - q > .08 * Math.tan(P.taper / 2 * Math.PI / 180) + .13) break; tp = y; pv = q; } return tp; };
+    const base0 = Math.atan2(s, c); for (const da of [-.45, 0, .45]) top = Math.max(top, wallTop(Math.cos(base0 + da), Math.sin(base0 + da)));
+    const y2 = y1 + Math.max(.4, Math.min(1.4, (wallTop(c, s) - y1) * .8)), a1 = radAt(c, s, y1), a2 = radAt(c, s, y2);
+    W[k] = { Y, top, oc: top - Y, ang: Math.atan2(a1 - a2, y2 - y1) * 180 / Math.PI, base: a1 + (y1 - Y) * Math.tan(P.taper / 2 * Math.PI / 180) };
+  }
+  for (let i = 0; i < n; i++) {                 // Her duvarın yüksekliği: marjinden o sektördeki en yüksek güdük noktasına
+    if (th[i] < 0) continue; const x = mesh.pos[i * 3], y = mesh.pos[i * 3 + 1], z = mesh.pos[i * 3 + 2], rr = Math.hypot(x, z) || 1;
+    for (const [k, [c, s]] of Object.entries(AX)) if ((x * c + z * s) / rr > .82 && rr > W[k].base * .55) W[k].tp = Math.max(W[k].tp ?? -1e9, y);
+  }
+  for (const w of Object.values(W)) if (w.tp != null) w.oc = w.tp - w.Y;
+  const oc = Math.min(...Object.values(W).map(w => w.oc)), fl = W.B.base + W.L.base;
+  return { th, rdt, tar, occP5: pct(O, .05), occMean: mean(O), axial: Object.fromEntries(Object.entries(SIDE).map(([k, A]) => [k, mean(A)])), rdtMin: RD.length ? RD.reduce((p, q) => q < p ? q : p, 1e9) : null, rdtP5: pct(RD, .05), tocMD: W.M.ang + W.D.ang, tocBL: W.B.ang + W.L.ang, oc, ocFl: oc / fl, undercut: axialN ? under / axialN : 0, gap: mean(gaps) };
+}
+/* KAPANIŞ DİZİLİMİ — alt ark sabittir; her üst diş rijit olarak kaydırılır.
+   Yükseklik haritalarıyla, Sınıf I anahtarına yakın konumlarda en geniş teması veren yer aranır, sonra diş ilk temasa oturur.
+   Andrews 1972: molar ilişkisi; kanin ve premolarda bukkalde tüberkül-embraşür, lingualde tüberkül-fossa. */
+function setupJob({ teeth: T }) {
+  const g = .1; let X0 = 1e9, X1 = -1e9, Z0 = 1e9, Z1 = -1e9;
+  for (const q of T) for (let i = 0; i < q.pos.length; i += 3) { X0 = Math.min(X0, q.pos[i]); X1 = Math.max(X1, q.pos[i]); Z0 = Math.min(Z0, q.pos[i + 2]); Z1 = Math.max(Z1, q.pos[i + 2]); }
+  X0 -= 6; Z0 -= 6; const nx = Math.ceil((X1 + 6 - X0) / g), nz = Math.ceil((Z1 + 6 - Z0) / g), L = new Float32Array(nx * nz).fill(NaN);
+  const raster = (q, put) => {
+    const p = q.pos;
+    for (let t = 0; t < q.idx.length; t += 3) {
+      const a = q.idx[t] * 3, b = q.idx[t + 1] * 3, c = q.idx[t + 2] * 3, ax = (p[a] - X0) / g, az = (p[a + 2] - Z0) / g, bx = (p[b] - X0) / g, bz = (p[b + 2] - Z0) / g, cx = (p[c] - X0) / g, cz = (p[c + 2] - Z0) / g;
+      const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(den) < 1e-9) continue;
+      const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), i1 = Math.min(nx - 1, Math.ceil(Math.max(ax, bx, cx))), j0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), j1 = Math.min(nz - 1, Math.ceil(Math.max(az, bz, cz)));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const u = ((bz - cz) * (i - cx) + (cx - bx) * (j - cz)) / den, v = ((cz - az) * (i - cx) + (ax - cx) * (j - cz)) / den, w = 1 - u - v;
+        if (u < -.001 || v < -.001 || w < -.001) continue;
+        put(i, j, u * p[a + 1] + v * p[b + 1] + w * p[c + 1]);
+      }
+    }
+  };
+  for (const q of T) if (!q.upper) raster(q, (i, j, y) => { const k = i + nx * j; if (!(L[k] >= y)) L[k] = y; });
+  const solve = ap => {
+  const delta = {}, stats = {};
+  for (const quad of [...new Set(T.filter(q => q.upper).map(q => q.q))]) {
+    let prev = { ds: 0, dn: 0 }, firstPost = true;
+    for (const q of T.filter(x => x.q === quad).sort((a, b) => a.p - b.p)) {
+      const cells = new Map(); raster(q, (i, j, y) => { const k = i + nx * j, o = cells.get(k); if (o === undefined || y < o) cells.set(k, y); });
+      const ci = new Int32Array(cells.size), cj = new Int32Array(cells.size), cy = new Float32Array(cells.size); let n = 0, tipY = 1e9;
+      for (const [k, y] of cells) { ci[n] = k % nx; cj[n] = Math.floor(k / nx); cy[n] = y; tipY = Math.min(tipY, y); n++; }
+      const evalAt = (oi, oj) => {
+        let mn = 1e9, seen = 0;
+        for (let c = 0; c < n; c++) { const i = ci[c] + oi, j = cj[c] + oj; if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const h = L[i + nx * j]; if (h !== h) continue; seen++; const e = cy[c] - h; if (e < mn) mn = e; }
+        if (!seen) return null;
+        let hits = 0; for (let c = 0; c < n; c++) { const i = ci[c] + oi, j = cj[c] + oj; if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const h = L[i + nx * j]; if (h === h && cy[c] - h - mn <= .1) hits++; }
+        return { mn, area: hits * g * g };
+      };
+      const ant = q.fam !== 'posterior', dsLo = q.p === 1 ? ap : prev.ds - .05, dsHi = q.p === 1 ? ap + .15 : prev.ds + .3, K = q.key || { ds: prev.ds, dn: prev.dn };
+      const span = ant ? null : firstPost ? 1.2 : .6, cn = ant ? 0 : clamp(K.dn, prev.dn - span, prev.dn + span);
+      const dn0 = ant ? -1.6 : cn - .8, dn1 = ant ? 3.2 : cn + .8; let best = null;
+      for (let ds = dsLo; ds <= dsHi + 1e-6; ds += .05) for (let dn = dn0; dn <= dn1 + 1e-6; dn += .1) {
+        const dx = q.dist[0] * ds + q.norm[0] * dn, dz = q.dist[1] * ds + q.norm[1] * dn, oi = Math.round(dx / g), oj = Math.round(dz / g), r = evalAt(oi, oj); if (!r) continue;
+        const ob = q.edge - (tipY - r.mn);
+        const score = ant ? r.area * .12 - 4 * Math.abs(ob - q.ob) - .5 * (ds - K.ds) ** 2 : r.area - 3 * ((ds - K.ds) ** 2 + (dn - K.dn) ** 2);
+        if (!best || score > best.score) best = { score, ds, dn, oi, oj, mn: r.mn, area: r.area, ob };
+      }
+      if (!best) { delta[q.fdi] = [0, 0, 0]; continue; }
+      delta[q.fdi] = [best.oi * g, -best.mn, best.oj * g];
+      stats[q.fdi] = { ds: +best.ds.toFixed(2), dn: +best.dn.toFixed(2), area: +best.area.toFixed(1), ob: ant ? +best.ob.toFixed(2) : null, keyDs: q.key ? +(best.ds - q.key.ds).toFixed(2) : null, keyDn: q.key ? +(best.dn - q.key.dn).toFixed(2) : null };
+      prev = { ds: best.ds, dn: best.dn }; if (!ant) firstPost = false;
+    }
+  }
+  return { delta, stats };
+  };
+  // Molar ilişkisi önceliklidir: üst ark bütün olarak ön-arka yönde molar anahtarına yaklaştırılır
+  let R = solve(0);
+  const errs = Object.entries(R.stats).filter(([f]) => +f % 10 === (T.length > 20 ? 6 : 5) && R.stats[f].keyDs != null).map(([, s]) => s.keyDs);
+  if (errs.length) R = solve(clamp(-(errs.reduce((a, b) => a + b, 0) / errs.length) * .7, -1.2, 1.2));
+  return { raw: true, delta: R.delta, stats: R.stats };
+}
+function seatJob({ d, m, primary, fit }) {
+  const t = makeTooth(d, m, primary, fit), mesh = surfaceNets(t.enamel, { ...t.bounds, y0: d.kuron * .2 }, .2, null, 1);
+  return { raw: true, pos: mesh.pos, idx: mesh.idx };
+}
+function prepJob({ d, m, primary, fit, prep: P0, upper, mode }) {
+  const P = { ...P0, upper }, t = makeTooth(d, m, primary, fit), post = m.fam === 'posterior', S = makePrep(t, P, d, upper, post);
+  const crop = { ...t.bounds, y0: S.minY - 1 };
+  if (mode === 'die') return { mesh: surfaceNets(S.prep, t.bounds, .13, null, 2, true) };
+  if (mode === 'rest') return { mesh: surfaceNets(S.rest, crop, .1, null, 2, true) };
+  const prepMesh = surfaceNets(S.prep, t.bounds, .17), restMesh = surfaceNets(S.rest, crop, .13);
+  return { raw: true, prepMesh, restMesh, a: prepAnalysis(t, S, P, prepMesh, d, post) };
+}
+/* Oklüzyon: A noktalarının B yüzeyine işaretli uzaklığı (+ açık, − girişim) */
+function makeHash(B, cell) {
+  const map = new Map(), key = (i, j, k) => (i + 512) + (j + 512) * 1024 + (k + 512) * 1048576;
+  for (let v = 0; v < B.pos.length / 3; v++) { const q = key(Math.floor(B.pos[v * 3] / cell), Math.floor(B.pos[v * 3 + 1] / cell), Math.floor(B.pos[v * 3 + 2] / cell)); let a = map.get(q); if (!a) map.set(q, a = []); a.push(v); }
+  return (x, y, z, lat) => {
+    const I = Math.floor(x / cell), J = Math.floor(y / cell), K = Math.floor(z / cell); let best = -1, be = 1e9;
+    for (let k = K - 1; k <= K + 1; k++) for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++) {
+      const a = map.get(key(i, j, k)); if (!a) continue;
+      for (const v of a) { const dx = x - B.pos[v * 3], dy = y - B.pos[v * 3 + 1], dz = z - B.pos[v * 3 + 2], e = dx * dx + dy * dy + dz * dz; if (e < be) { be = e; best = v; } }
+    }
+    if (best < 0) return 99;
+    const e = Math.sqrt(be), dn = (x - B.pos[best * 3]) * B.nor[best * 3] + (y - B.pos[best * 3 + 1]) * B.nor[best * 3 + 1] + (z - B.pos[best * 3 + 2]) * B.nor[best * 3 + 2];
+    return (dn < 0 ? -1 : 1) * Math.max(Math.abs(dn), e - lat);
+  };
+}
+function occlusionJob({ A, B, extra }) {
+  const shift = 0, hb = makeHash(B, 2.2), n = A.pos.length / 3, D = new Float32Array(n).fill(99);
+  for (let v = 0; v < n; v++) if (A.mask[v]) D[v] = hb(A.pos[v * 3], A.pos[v * 3 + 1] + shift, A.pos[v * 3 + 2], .1);
+  const area = (a, b, c) => { const p = A.pos, ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2], wx = p[c * 3] - p[a * 3], wy = p[c * 3 + 1] - p[a * 3 + 1], wz = p[c * 3 + 2] - p[a * 3 + 2]; return Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2; };
+  const par = new Int32Array(n).map((_, i) => i), find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  let contactArea = 0, interArea = 0;
+  for (let i = 0; i < A.idx.length; i += 3) {
+    const a = A.idx[i], b = A.idx[i + 1], c = A.idx[i + 2], q = Math.max(D[a], D[b], D[c]);
+    if (q <= .1) { const s = area(a, b, c); contactArea += s; if (Math.min(D[a], D[b], D[c]) < 0) interArea += s; par[find(a)] = find(b); par[find(b)] = find(c); }
+  }
+  const roots = new Set(), size = new Map();
+  for (let i = 0; i < n; i++) if (D[i] <= .1) { const r = find(i); size.set(r, (size.get(r) || 0) + 1); }
+  for (const [r, c] of size) if (c >= 3) roots.add(r);
+  let minD = 99; for (let i = 0; i < n; i++) if (D[i] < minD) minD = D[i];
+  let clearance = null;
+  if (extra) { const q = []; for (let v = 0; v < extra.pos.length / 3; v++) if (extra.mask[v]) { const c = hb(extra.pos[v * 3], extra.pos[v * 3 + 1] + shift, extra.pos[v * 3 + 2], .1); if (c < 90) q.push(c); } clearance = pct(q, .02); }
+  return { raw: true, D, minD, contacts: roots.size, contactArea, interArea, clearance };
+}
+
+const CANAL_COLORS = [[.96, .55, .13], [.15, .55, .9], [.2, .72, .42], [.62, .36, .86]];
+function buildTooth({ d, m, primary, lod, fit: given, exportKind }) {
+  let fit = given;
+  if (!fit) {                                   // Ölçüye oturt: model tablo değerlerini tutana kadar ölçekle
+    fit = { sx: 1, sy: 1, sz: 1, sr: 1 };
+    for (let pass = 0; pass < 2; pass++) {
+      const t = makeTooth(d, m, primary, fit), e = surfaceNets(t.enamel, t.bounds, .32, null, 1), de = surfaceNets(t.dentin, t.bounds, .36, null, 1);
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = -1e9, y0 = 1e9;
+      for (let i = 0; i < e.pos.length; i += 3) { x0 = Math.min(x0, e.pos[i]); x1 = Math.max(x1, e.pos[i]); y1 = Math.max(y1, e.pos[i + 1]); z0 = Math.min(z0, e.pos[i + 2]); z1 = Math.max(z1, e.pos[i + 2]); }
+      for (let i = 1; i < de.pos.length; i += 3) y0 = Math.min(y0, de.pos[i]);
+      fit = { sx: fit.sx * d.MD / (x1 - x0), sz: fit.sz * d.BL / (z1 - z0), sy: fit.sy * d.kuron / y1, sr: fit.sr * t.maxLen / -y0 };
+    }
+  }
+  const t = makeTooth(d, m, primary, fit), hi = lod === 'hi';
+  if (exportKind) {                             // STL için tek, kapalı yüzey
+    const fn = { tam: t.outer, kuron: t.enamel, dentin: t.dentin, pulpa: t.pulp(.025), mine: (x, y, z) => { const q = t.enamel(x, y, z), w = t.dentin(x, y, z); return Math.max(q, -w); } }[exportKind];
+    return { mesh: surfaceNets(fn, t.bounds, exportKind === 'pulpa' ? .11 : .13, null, 2, true), fit };
+  }
+  const he = hi ? .17 : .46, hd = hi ? .22 : .52, hp = hi ? .15 : .3, boost = hi ? .025 : .11;
+  const CL = d.kuron;
+  const shadeE = (x, y, z, ao) => {
+    const v = clamp(y / CL), c0 = [.9, .78, .57], c1 = [.95, .91, .82], c2 = [.84, .87, .9];
+    const k = sm(0, .42, v), q = sm(.74, 1, v) * (m.fam === 'posterior' ? .28 : .85), pit = 1 - .3 * t.groove(x, y, z), o = [0, 1, 2].map((i, n) => lerp(lerp(c0[i], c1[i], k), c2[i], q) * ao * (n === 0 ? pit + .05 * (1 - pit) : pit));
+    return o;
+  };
+  const shadeD = (x, y, z, ao) => { const k = clamp(-y / t.maxLen); return [lerp(.9, .8, k) * ao, lerp(.79, .66, k) * ao, lerp(.58, .44, k) * ao]; };
+  const pf = t.pulp(boost);
+  const shadeP = (x, y, z, ao) => { const id = t.pulpId(x, y, z), c = id < 0 ? [.87, .15, .2] : CANAL_COLORS[id % CANAL_COLORS.length], l = lerp(.72, 1, ao); return [c[0] * l, c[1] * l, c[2] * l]; };
+  const enamel = surfaceNets(t.enamel, t.bounds, he, shadeE);
+  const dentin = surfaceNets(t.dentin, t.bounds, hd, shadeD);
+  const pulp = surfaceNets(pf, t.bounds, hp, shadeP);
+  let mx0 = 1e9, mx1 = -1e9, mz0 = 1e9, mz1 = -1e9, my1 = -1e9, my0 = 1e9;
+  for (let i = 0; i < enamel.pos.length; i += 3) { mx0 = Math.min(mx0, enamel.pos[i]); mx1 = Math.max(mx1, enamel.pos[i]); my1 = Math.max(my1, enamel.pos[i + 1]); mz0 = Math.min(mz0, enamel.pos[i + 2]); mz1 = Math.max(mz1, enamel.pos[i + 2]); }
+  for (let i = 1; i < dentin.pos.length; i += 3) my0 = Math.min(my0, dentin.pos[i]);
+  const tips = t.cusps.map(c => {                // Etiket: tüberkülün gerçek yüzey noktası
+    const X = c.tip[0] * fit.sx, Z = c.tip[2] * fit.sz; let Y = CL + 1;
+    while (Y > 0 && t.enamel(X, Y, Z) > 0) Y -= .04;
+    return [X, Y, Z];
+  });
+  return { layers: { enamel, dentin, pulp }, fit, tips, measured: { MD: mx1 - mx0, BL: mz1 - mz0, kuron: my1, kok: -my0 } };
+}
+self.onmessage = e => {
+  const { id, job } = e.data;
+  try {
+    const r = job.setup ? setupJob(job) : job.seat ? seatJob(job) : job.occlusion ? occlusionJob(job) : job.prep ? prepJob(job) : buildTooth(job), tr = [];
+    if (r.raw) { self.postMessage({ id, result: r }); return; }
+    if (r.mesh) { self.postMessage({ id, result: r }, [r.mesh.pos.buffer, r.mesh.nor.buffer, r.mesh.idx.buffer]); return; }
+    for (const l of Object.values(r.layers)) tr.push(l.pos.buffer, l.nor.buffer, l.col.buffer, l.idx.buffer);
+    self.postMessage({ id, result: r }, tr);
+  } catch (err) { self.postMessage({ id, error: String(err && err.stack || err) }); }
+};
+</script>
+<script>
+// Modül CDN'den yüklenemezse kullanıcı sonsuz "hazırlanıyor" ekranında kalmasın
+setTimeout(function(){var l=document.getElementById('load');if(l&&!window.atlas)l.textContent='Three.js yüklenemedi. İnternet bağlantısını veya içerik engelleyiciyi kontrol edip sayfayı yenileyin.';},12000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* =====================================================================
+   1) VERİ KATMANI — ölçüler <script id="olcu-tablosu"> içindeki JSON'dadır
+   ===================================================================== */
+const DB = JSON.parse(document.getElementById('olcu-tablosu').textContent);
+const measure = code => DB.kalici[code] || DB.sut[code];
+
+/* Tüberkül: ad, u (+mezial), w (+bukkal), göreli yükseklik, yayılım.
+   Konumlar şematiktir; gerçek morfoloji bireyler arasında değişir (doğrulanmalı). */
+const C = (n, u, w, h = 1, s = .5) => ({ n, u, w, h, s });
+const single = (cx = 0, cz = 0, canals = [{ n: 'Ana kanal', dx: 0, dz: 0 }]) => ({ single: true, cx, cz, canals });
+const ONE = [{ n: 'Ana kanal', dx: 0, dz: 0 }];
+
+const upperMolarRoots = (fuse = 1) => ({ trunk: 3.6, list: [
+  { n: 'MB', x: .5, z: .42, ax: .62 * fuse, az: .62 * fuse, rx: .34, rz: .46, cx: -1.0, cz: 0, canals: [{ n: 'MB1', dx: 0, dz: 0 }] },
+  { n: 'DB', x: -.5, z: .42, ax: -.55 * fuse, az: .55 * fuse, rx: .3, rz: .34, cx: .4, cz: 0, canals: [{ n: 'DB', dx: 0, dz: 0 }] },
+  { n: 'P', x: 0, z: -.46, ax: 0, az: -.92 * fuse, rx: .46, rz: .36, cx: 0, cz: .6, L: true, canals: [{ n: 'P', dx: 0, dz: 0 }] },
+]});
+const lowerMolarRoots = (fuse = 1) => ({ trunk: 3.2, list: [
+  { n: 'M', x: .5, z: 0, ax: .58 * fuse, az: 0, rx: .3, rz: .82, cx: -1.5, cz: 0, canals: [{ n: 'MB', dx: 0, dz: .42 }, { n: 'ML', dx: 0, dz: -.42 }] },
+  { n: 'D', x: -.5, z: 0, ax: -.62 * fuse, az: 0, rx: .3, rz: .7, cx: -.3, cz: 0, canals: [{ n: 'D', dx: 0, dz: 0 }] },
+]});
+
+/* fam: incisor|canine|posterior · n: süperelips üssü · ling: lingual daralma · skew: eşkenar dörtgen */
+const MORPH = {
+  U1:{fam:'incisor',n:2.7,ling:.26,topA:.93,topB:.22,cm:.1,cd:.28,mam:1,roots:single(-.5,-.6)},
+  U2:{fam:'incisor',n:2.5,ling:.3,topA:.9,topB:.24,cm:.16,cd:.42,mam:1,roots:single(-1.8,-.8)},          // apikal distal/palatinal eğim sık
+  U3:{fam:'canine',n:2.4,ling:.3,topA:.8,topB:.34,u0:.12,roots:single(-1.2,-.5)},                        // en uzun kök
+  U4:{fam:'posterior',n:2.7,ling:.1,topA:.78,topB:.74,cusps:[C('Bukkal',.04,.56,1,.56),C('Palatinal',.1,-.56,.8,.5)],
+      roots:{trunk:7,list:[{n:'B',x:0,z:.46,ax:0,az:.56,rx:.56,rz:.32,cx:-.6,cz:0,canals:[{n:'B',dx:0,dz:0}]},{n:'P',x:0,z:-.46,ax:0,az:-.56,rx:.56,rz:.32,cx:-.4,cz:0,canals:[{n:'P',dx:0,dz:0}]}]}},
+  U5:{fam:'posterior',n:2.7,ling:.08,topA:.78,topB:.74,cusps:[C('Bukkal',0,.56,1,.56),C('Palatinal',0,-.56,.94,.54)],roots:single(-1,0,[{n:'B',dx:0,dz:.28},{n:'P',dx:0,dz:-.28}])},
+  U6:{fam:'posterior',n:3.2,ling:.06,skew:.09,topA:.8,topB:.74,cusps:[C('Meziobukkal',.58,.56,1),C('Distobukkal',-.42,.56,.92),C('Meziopalatinal',.44,-.54,1.02,.56),C('Distopalatinal',-.56,-.6,.72,.42)],roots:upperMolarRoots()},
+  U7:{fam:'posterior',n:3.1,ling:.14,skew:.11,topA:.8,topB:.74,cusps:[C('Meziobukkal',.5,.56,1),C('Distobukkal',-.42,.54,.84),C('Meziopalatinal',.42,-.54,1,.56),C('Distopalatinal',-.56,-.58,.52,.36)],roots:upperMolarRoots(.74)},
+  U8:{fam:'posterior',n:2.5,ling:.26,skew:.08,topA:.76,topB:.72,variable:true,cusps:[C('Meziobukkal',.46,.54,1),C('Distobukkal',-.42,.5,.78),C('Palatinal',.14,-.56,.96,.6)],roots:upperMolarRoots(.32)},
+  L1:{fam:'incisor',n:2.4,ling:.16,topA:.95,topB:.24,cm:.05,cd:.09,mam:1,roots:single(-.3,0)},
+  L2:{fam:'incisor',n:2.4,ling:.18,topA:.94,topB:.24,cm:.06,cd:.16,mam:1,roots:single(-.6,0,[{n:'Labial',dx:0,dz:.26},{n:'Lingual',dx:0,dz:-.26}])},
+  L3:{fam:'canine',n:2.3,ling:.2,topA:.82,topB:.36,u0:.22,roots:single(-.8,0)},
+  L4:{fam:'posterior',n:2.3,ling:.26,topA:.76,topB:.72,cusps:[C('Bukkal',.02,.42,1,.56),C('Lingual',.06,-.62,.5,.34)],roots:single(-.6,-.3)},
+  L5:{fam:'posterior',n:2.6,ling:.04,topA:.8,topB:.74,cusps:[C('Bukkal',0,.5,1,.56),C('Meziolingual',.34,-.56,.82,.4),C('Distolingual',-.4,-.56,.66,.36)],roots:single(-.8,-.2)},
+  L6:{fam:'posterior',n:3.3,ling:.1,topA:.82,topB:.74,cusps:[C('Meziobukkal',.56,.56,.9,.42),C('Distobukkal',-.14,.62,.86,.4),C('Distal',-.7,.4,.68,.3),C('Meziolingual',.5,-.56,1,.46),C('Distolingual',-.4,-.58,.96,.44)],roots:lowerMolarRoots()},
+  L7:{fam:'posterior',n:3.5,ling:.08,topA:.82,topB:.74,cusps:[C('Meziobukkal',.5,.56,.92),C('Distobukkal',-.5,.56,.84),C('Meziolingual',.5,-.56,1),C('Distolingual',-.5,-.56,.94)],roots:lowerMolarRoots(.66)},
+  L8:{fam:'posterior',n:2.8,ling:.16,topA:.8,topB:.74,variable:true,cusps:[C('Meziobukkal',.5,.54,.92),C('Distobukkal',-.46,.54,.78),C('Meziolingual',.48,-.54,1),C('Distolingual',-.48,-.54,.86)],roots:lowerMolarRoots(.3)},
+  // Süt dişleri: daha bulbous kuron, belirgin servikal sırt, açık köklü molarlar
+  uA:{fam:'incisor',n:2.7,ling:.24,topA:.95,topB:.28,cm:.08,cd:.2,mam:0,roots:single(-.4,-.8)},
+  uB:{fam:'incisor',n:2.5,ling:.26,topA:.92,topB:.28,cm:.14,cd:.34,mam:0,roots:single(-.6,-.8)},
+  uC:{fam:'canine',n:2.4,ling:.26,topA:.82,topB:.4,u0:-.12,roots:single(-.8,-.5)},                       // üst süt kanin: tüberkül distale yakın
+  uD:{fam:'posterior',n:2.6,ling:.26,skew:.08,topA:.76,topB:.68,cusps:[C('Meziobukkal',.42,.54,1),C('Distobukkal',-.5,.5,.74),C('Palatinal',.14,-.54,.94,.58)],roots:upperMolarRoots(1.25)},
+  uE:{fam:'posterior',n:3.1,ling:.06,skew:.09,topA:.78,topB:.72,cusps:[C('Meziobukkal',.5,.56,1),C('Distobukkal',-.46,.56,.9),C('Meziopalatinal',.44,-.54,1.02,.56),C('Distopalatinal',-.56,-.6,.68,.42)],roots:upperMolarRoots(1.25)},
+  lA:{fam:'incisor',n:2.4,ling:.16,topA:.96,topB:.28,cm:.05,cd:.1,mam:0,roots:single(-.3,0)},
+  lB:{fam:'incisor',n:2.4,ling:.18,topA:.94,topB:.28,cm:.08,cd:.2,mam:0,roots:single(-.5,0)},
+  lC:{fam:'canine',n:2.3,ling:.2,topA:.82,topB:.4,u0:.16,roots:single(-.6,0)},
+  lD:{fam:'posterior',n:2.9,ling:.14,topA:.76,topB:.66,cusps:[C('Meziobukkal',.5,.5,1,.46),C('Distobukkal',-.42,.5,.72,.4),C('Meziolingual',.46,-.5,.96,.4),C('Distolingual',-.46,-.52,.7,.36)],roots:lowerMolarRoots(1.25)},
+  lE:{fam:'posterior',n:3.3,ling:.1,topA:.8,topB:.72,cusps:[C('Meziobukkal',.6,.56,.9,.38),C('Distobukkal',0,.62,.88,.38),C('Distal',-.64,.46,.76,.3),C('Meziolingual',.5,-.56,1,.46),C('Distolingual',-.42,-.58,.96,.44)],roots:lowerMolarRoots(1.25)},
+};
+
+/* Klinik metinler. "%" içeren oranlar popülasyona ve yönteme (CBCT/klinik) göre çok değişir: doğrulanmalı. */
+const CLINICAL = {
+  U1:{kanal:'1',var:'Nadiren 2 kanal; dens invaginatus, füzyon/geminasyon.',kontakt:'Mezial: insizal üçlü. Distal: insizal-orta üçlü birleşimi.',cej:'Mezialde en belirgin (~3,5 mm), distalde daha az.',giris:'Palatinal yüzeyde, tabanı insizale bakan üçgen.'},
+  U2:{kanal:'1',var:'Dens invaginatus, palatogingival oluk, konik (peg) lateral, konjenital eksiklik. Apikal distal/palatinal eğim sık.',kontakt:'Mezial: insizal-orta üçlü birleşimi. Distal: orta üçlü.',cej:'Mezial ~3 mm, distal ~2 mm.',giris:'Üçgen ile oval arası, santralden dar.'},
+  U3:{kanal:'1',var:'İkinci kanal nadir. En uzun kök; apikal üçlüde labial/distal eğim görülebilir.',kontakt:'Mezial: insizal-orta üçlü birleşimi. Distal: orta üçlü.',cej:'Mezial ~2,5 mm, distal ~1,5 mm.',giris:'Labiolingual uzun oval.'},
+  U4:{kanal:'2 (sık)',var:'Çoğunlukla 2 kanal (~%87, CBCT meta-analizi). Kök sayısı popülasyona göre değişir: sıklıkla 2 kök (B, P), bazı CBCT örneklerinde tek kök çoğunlukta, nadiren 3 kök. Mezial kök konkavitesi perforasyon riskidir.',kontakt:'Mezial: okluzal-orta üçlü birleşimi. Distal: orta üçlü.',cej:'Mezial ~1 mm, distal yaklaşık düz.',giris:'Bukkopalatinal uzun oval; iki orifis.'},
+  U5:{kanal:'1–2',var:'Tek kök; 1 veya 2 kanal yaklaşık eşit sıklıkta bildirilir (doğrulanmalı). Nadiren 3 kanal.',kontakt:'Mezial ve distal: okluzal-orta üçlü bölgesi.',cej:'Mezial ~1 mm, distal yaklaşık düz.',giris:'Bukkopalatinal oval; tek kanalda orifis merkezde.'},
+  U6:{kanal:'3–4',var:'MB2 çok sık: dünya havuzlu CBCT prevalansı ~%69,6, bölgeye göre ~%53–70. Carabelli tüberkülü. Nadiren C-şekilli kanal veya ek palatinal kök.',kontakt:'Mezial: okluzal-orta üçlü birleşimi. Distal: orta üçlü.',cej:'Proksimalde hafif (~1 mm), bukkalde furkasyona doğru çentik.',giris:'Üçgen; MB2 için mezial-palatinal uzatılmış eşkenar dörtgen.'},
+  U7:{kanal:'3–4',var:'MB2 ~%39 (dünya havuzlu CBCT). Kökler birbirine yakın veya kaynaşmış olabilir; C-şekilli kanal görülebilir.',kontakt:'Mezial ve distal: orta üçlü.',cej:'Proksimalde hafif (~1 mm).',giris:'Yassı üçgen; orifisler U6’ya göre birbirine yakın.'},
+  U8:{kanal:'1–4+',var:'En değişken diş: 3 tüberküllü kalp şekli, kaynaşmış kökler, mikrodonti, gömülü kalma, konjenital eksiklik.',kontakt:'Yalnızca mezial kontakt.',cej:'Değişken.',giris:'Morfolojiye göre; üçgen veya oval.'},
+  L1:{kanal:'1 (2 olabilir)',var:'Tek kanal dışı konfigürasyon Asya havuzlu veride ~%22 (Vertucci I: %78,4). Giriş insizale uzatılmalı.',kontakt:'Mezial ve distal: insizal üçlü.',cej:'Mezial ~3 mm, distal ~2 mm.',giris:'Lingual yüzeyde dar, insizogingival uzun oval.'},
+  L2:{kanal:'1 (2 olabilir)',var:'Tek kanal dışı konfigürasyon Asya havuzlu veride ~%31 (Vertucci I: %69,2). Bu modelde labial ve lingual kanal gösterilir.',kontakt:'Mezial ve distal: insizal üçlü.',cej:'Mezial ~3 mm, distal ~2 mm.',giris:'Dar oval; lingual kanal için insizale uzatılır.'},
+  L3:{kanal:'1',var:'Nadiren 2 kök (labial, lingual) veya 2 kanal (doğrulanmalı).',kontakt:'Mezial: insizal üçlü. Distal: insizal-orta üçlü birleşimi.',cej:'Mezial ~2,5 mm, distal ~1 mm.',giris:'Labiolingual oval.'},
+  L4:{kanal:'1 (2 olabilir)',var:'Kök ikileşmesi ve apikalde ayrılan ikinci kanal klinik olarak gözden kaçabilir (tek kanal %78,3, birden fazla kanal ~%22; CBCT meta-analizi). C-şekilli kanal.',kontakt:'Mezial: okluzal-orta üçlü birleşimi. Distal: orta üçlü.',cej:'Mezial ~1 mm, distal yaklaşık düz.',giris:'Bukkolingual oval; kuron lingual eğimi nedeniyle bukkale kaydırılır.'},
+  L5:{kanal:'1',var:'Tek kanal ~%90 (CBCT meta-analizi). Mental foramen apekse yakındır. 2 veya 3 tüberküllü (Y, H, U) okluzal form.',kontakt:'Mezial ve distal: orta üçlü bölgesi.',cej:'Mezial ~1 mm, distal yaklaşık düz.',giris:'Bukkolingual oval.'},
+  L6:{kanal:'3–4',var:'MB, ML, D (D’de sık ikinci kanal: DB/DL). Radix entomolaris: meta-analizlere göre dünya geneli ~%3–12; ülkeye göre ~%0,9 (Venezuela) ile ~%22 (Çin) arası. Orta mezial kanal.',kontakt:'Mezial: okluzal-orta üçlü birleşimi. Distal: orta üçlü.',cej:'Proksimalde hafif (~1 mm); bukkal furkasyonda çentik.',giris:'Mezialde geniş yamuk/dikdörtgen; DL veya RE varsa distolinguale uzatılır.'},
+  L7:{kanal:'2–4',var:'C-şekilli kanal: dünya havuzlu ~%17; Doğu Asya ~%39,6, Avrupa ~%8,9. Kökler birbirine yakın veya kaynaşmış.',kontakt:'Mezial ve distal: orta üçlü.',cej:'Proksimalde hafif (~1 mm).',giris:'Yamuk; C-şekilli kanalda şerit biçimli.'},
+  L8:{kanal:'1–4+',var:'4–5 tüberkül, düzensiz fissür, kaynaşmış ve distale eğimli kökler. İnferior alveolar kanal ilişkisi değerlendirilmeli.',kontakt:'Yalnızca mezial kontakt.',cej:'Değişken.',giris:'Morfolojiye göre yamuk veya oval.'},
+};
+const primaryNote = (kanal, varx, giris) => ({ kanal, var: varx, kontakt: 'Süt dentisyonunda kontaklar daha geniştir; fizyolojik diastema görülebilir.', cej: 'Servikal sırt belirgin, CEJ eğriliği kalıcı dişten azdır.', giris });
+Object.assign(CLINICAL, {
+  uA: primaryNote('1', 'Kök apikal üçlüde labiale eğimlidir; alttaki kalıcı diş germi nedeniyle fizyolojik rezorpsiyon görülür.', 'Palatinal üçgen.'),
+  uB: primaryNote('1', 'Rezorpsiyon evresine göre kök boyu değişir.', 'Palatinal üçgen/oval.'),
+  uC: primaryNote('1', 'Tüberkül tepesi distale yakın; mezial eğim distalden uzundur.', 'Labiolingual oval.'),
+  uD: primaryNote('3', 'Üç kök geniş açılı; premolar germini çevreler. Kök kaynaşması görülebilir.', 'Üçgen, sığ pulpa odası.'),
+  uE: primaryNote('3–4', 'Morfolojisi kalıcı üst 1. molara benzer; Carabelli görülebilir.', 'Üçgen; pulpa boynuzları yüksek.'),
+  lA: primaryNote('1', 'Kök dar ve düz; rezorpsiyon lingualden başlayabilir.', 'Dar oval.'),
+  lB: primaryNote('1', 'Kök boyu rezorpsiyona göre değişir.', 'Dar oval.'),
+  lC: primaryNote('1', 'Tüberkül mezial eğimi kısa; alt kalıcı kanin germi linguale yakın.', 'Oval.'),
+  lD: primaryNote('3', 'Kendine özgü form; belirgin meziobukkal servikal sırt. Geniş açılı iki kök.', 'Yamuk, sığ.'),
+  lE: primaryNote('3–4', 'Morfolojisi kalıcı alt 1. molara benzer; 5 tüberkül.', 'Yamuk; mezial pulpa boynuzları yüksek.'),
+});
+
+/* ---------- Numaralandırma ---------- */
+function makeInfo(fdi) {
+  const q = Math.floor(fdi / 10), p = fdi % 10, primary = q >= 5;
+  const upper = q === 1 || q === 2 || q === 5 || q === 6;
+  const right = q === 1 || q === 4 || q === 5 || q === 8;
+  const code = primary ? (upper ? 'u' : 'l') + 'ABCDE'[p - 1] : (upper ? 'U' : 'L') + p;
+  let uni;
+  if (!primary) uni = q === 1 ? 9 - p : q === 2 ? 8 + p : q === 3 ? 25 - p : 24 + p;
+  else uni = q === 5 ? 'ABCDE'[5 - p] : q === 6 ? 'FGHIJ'[p - 1] : q === 7 ? 'KLMNO'[5 - p] : 'PQRST'[p - 1];
+  const d = primary ? 'ABCDE'[p - 1] : p;
+  const pal = (q === 1 || q === 5) ? `${d}┘` : (q === 2 || q === 6) ? `└${d}` : (q === 4 || q === 8) ? `${d}┐` : `┌${d}`;
+  const trP = ['santral kesici', 'lateral kesici', 'kanin', 'birinci premolar', 'ikinci premolar', 'birinci molar', 'ikinci molar', 'üçüncü molar'];
+  const trD = ['santral kesici', 'lateral kesici', 'kanin', 'birinci molar', 'ikinci molar'];
+  const laP = ['incisivus medialis', 'incisivus lateralis', 'caninus', 'premolaris primus', 'premolaris secundus', 'molaris primus', 'molaris secundus', 'molaris tertius (serotinus)'];
+  const laD = ['incisivus medialis', 'incisivus lateralis', 'caninus', 'molaris primus', 'molaris secundus'];
+  const tr = `${upper ? 'Üst' : 'Alt'} ${right ? 'sağ' : 'sol'} ${primary ? 'süt ' : ''}${(primary ? trD : trP)[p - 1]}`;
+  const la = `Dens ${(primary ? laD : laP)[p - 1]}${primary ? ' deciduus' : ''} ${upper ? 'maxillaris' : 'mandibularis'} ${right ? 'dexter' : 'sinister'}`;
+  const enP = ['central incisor', 'lateral incisor', 'canine', 'first premolar', 'second premolar', 'first molar', 'second molar', 'third molar'], enD = ['central incisor', 'lateral incisor', 'canine', 'first molar', 'second molar'];
+  const en = `${upper ? 'Maxillary' : 'Mandibular'} ${right ? 'right' : 'left'} ${primary ? 'primary ' : ''}${(primary ? enD : enP)[p - 1]}`;
+  return { fdi, q, p, primary, upper, right, code, uni, pal, tr, la, en };
+}
+const ALL_FDI = [];
+for (const q of [1, 2, 3, 4]) for (let p = 1; p <= 8; p++) ALL_FDI.push(q * 10 + p);
+for (const q of [5, 6, 7, 8]) for (let p = 1; p <= 5; p++) ALL_FDI.push(q * 10 + p);
+const INFO = new Map(ALL_FDI.map(f => [f, makeInfo(f)]));
+
+/* =====================================================================
+   2) PROSEDÜREL DİŞ GEOMETRİSİ — istemci tarafı
+   Asıl model "geo-worker" betiğindeki SDF motorundadır. Burada iş kuyruğu, önbellek ve
+   iki detay seviyesi yönetilir: genel görünüm "lo", seçili diş "hi".
+   ===================================================================== */
+const TAU = Math.PI * 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = t => t * t * (3 - 2 * t);
+const sm = (a, b, x) => ease(clamp((x - a) / (b - a)));
+const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+
+/* Halkalardan kapalı yüzey (dişeti için) */
+function loft(rings) {
+  const N = rings[0].length, pos = [], idx = [];
+  for (const r of rings) for (const p of r) pos.push(p[0], p[1], p[2]);
+  for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < N; i++) {
+    const a = j * N + i, b = j * N + (i + 1) % N, c = (j + 1) * N + i, d = (j + 1) * N + (i + 1) % N;
+    idx.push(a, c, b, b, c, d);
+  }
+  const center = r => { const s = [0, 0, 0]; for (const p of r) { s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; } return s.map(v => v / r.length); };
+  let k = pos.length / 3; pos.push(...center(rings[0])); for (let i = 0; i < N; i++) idx.push(k, i, (i + 1) % N);
+  k = pos.length / 3; const o = (rings.length - 1) * N; pos.push(...center(rings.at(-1))); for (let i = 0; i < N; i++) idx.push(k, o + (i + 1) % N, o + i);
+  let vol = 0;
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    vol += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]);
+  }
+  if (vol < 0) for (let t = 0; t < idx.length; t += 3) { const s = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = s; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  return g;
+}
+
+/* Varyasyonları ve 3. molar değişkenliğini uygular */
+function effectiveMorph(info, vars) {
+  const b = MORPH[info.code];
+  const m = { ...b, code: info.code, cusps: b.cusps ? b.cusps.map(c => ({ ...c })) : undefined };
+  if (b.roots.list) m.roots = { ...b.roots, list: b.roots.list.map(r => ({ ...r, canals: r.canals.map(c => ({ ...c })) })) };
+  if (m.variable) {
+    let seed = info.fdi * 9301 + 49297; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+    for (const c of m.cusps) { c.u += rnd() * .16; c.w += rnd() * .1; c.h = clamp(c.h + rnd() * .22, .45, 1); }
+    for (const r of m.roots.list) { r.cx += rnd() * 1.6 - .6; r.lenF = 1 + rnd() * .1 - .05; }
+  }
+  if (info.primary) return m;
+  if (vars.carabelli && info.code === 'U6') m.cusps.push(C('Carabelli', .74, -1.02, .46, .24));
+  if (vars.mb2 && (info.code === 'U6' || info.code === 'U7')) m.roots.list[0].canals = [{ n: 'MB1', dx: 0, dz: .36 }, { n: 'MB2', dx: 0, dz: -.36 }];
+  if (vars.radix && info.code === 'L6') {
+    m.roots.list.push({ n: 'RE', x: -.38, z: -.62, ax: -.42, az: -1.02, rx: .2, rz: .2, cx: 0, cz: 1.3, lenF: .74, canals: [{ n: 'DL', dx: 0, dz: 0 }] });
+    m.roots.list[1] = { ...m.roots.list[1], z: .14, az: .16, rz: .56 };
+  }
+  return m;
+}
+
+/* İş kuyruğu */
+const workerUrl = URL.createObjectURL(new Blob([document.getElementById('geo-worker').textContent], { type: 'text/javascript' }));
+const pool = Array.from({ length: Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1)) }, () => ({ w: new Worker(workerUrl), busy: false }));
+const queue = [], pending = new Map(); let jobId = 0;
+function pump() {
+  for (const p of pool) {
+    if (p.busy || !queue.length) continue;
+    const q = queue.shift(); p.busy = true; pending.set(q.id, { ...q, p }); p.w.postMessage({ id: q.id, job: q.job });
+  }
+}
+for (const p of pool) p.w.onmessage = e => {
+  const q = pending.get(e.data.id); pending.delete(e.data.id); p.busy = false;
+  e.data.error ? q.reject(new Error(e.data.error)) : q.resolve(e.data.result); pump();
+};
+const runJob = (job, front = false) => new Promise((resolve, reject) => { const q = { id: ++jobId, job, resolve, reject }; front ? queue.unshift(q) : queue.push(q); pump(); });
+
+const geoCache = new Map();
+const varKey = info => info.primary ? '' : [state.vars.carabelli && info.code === 'U6' ? 'c' : '', state.vars.mb2 && (info.code === 'U6' || info.code === 'U7') ? 'b' : '', state.vars.radix && info.code === 'L6' ? 'r' : ''].join('');
+const designs = new Map();     // fdi → { d, cusps, fissure, rev }
+const effMeasure = info => ({ ...measure(info.code), ...(designs.get(info.fdi)?.d || {}) });
+function designMorph(info) {
+  const m = effectiveMorph(info, state.vars), ds = designs.get(info.fdi);
+  if (ds) { if (ds.fissure != null) m.fissure = ds.fissure; ds.cusps.forEach((c, i) => { if (c && m.cusps?.[i]) Object.assign(m.cusps[i], c); }); }
+  return m;
+}
+const geoKey = info => { const ds = designs.get(info.fdi); return `${info.code}|${MORPH[info.code].variable || ds ? info.fdi : ''}|${varKey(info)}${ds ? '|D' + ds.rev : ''}`; };
+function toGeometry(l) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(l.pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(l.nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(l.col, 3));
+  g.setIndex(new THREE.BufferAttribute(l.idx, 1)); g.computeBoundingSphere();
+  return g;
+}
+function mirrorGeometry(g) {
+  const c = g.clone(), p = c.attributes.position, n = c.attributes.normal, ix = c.index.array;
+  for (let i = 0; i < p.count; i++) { p.setX(i, -p.getX(i)); n.setX(i, -n.getX(i)); }
+  for (let t = 0; t < ix.length; t += 3) { const s = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = s; }
+  c.computeBoundingSphere(); return c;
+}
+async function requestLod(info, lod) {
+  const key = geoKey(info), e = geoCache.get(key) || { morph: designMorph(info) };
+  geoCache.set(key, e);
+  if (e[lod]) return e;
+  e.jobs ??= {};
+  const fitKey = 'dis-atlasi-fit-v12:' + JSON.stringify([effMeasure(info), e.morph]);
+  if (!e.fit) try { const s = localStorage.getItem(fitKey); if (s) e.fit = JSON.parse(s); } catch {}
+  e.jobs[lod] ??= runJob({ d: effMeasure(info), m: e.morph, primary: info.primary, lod, fit: e.fit }, lod === 'hi').then(r => {
+    const plain = { enamel: toGeometry(r.layers.enamel), dentin: toGeometry(r.layers.dentin), pulp: toGeometry(r.layers.pulp) };
+    e[lod] = { plain, mirrored: null }; e.fit = r.fit; e.tips = r.tips; e.measured = r.measured;
+    try { localStorage.setItem(fitKey, JSON.stringify(r.fit)); } catch {}
+    return e;
+  });
+  await e.jobs[lod];
+  return e;
+}
+async function prepare(infos, onProgress) {
+  const seen = new Set(), list = infos.filter(i => { const k = geoKey(i); if (seen.has(k)) return false; seen.add(k); return true; });
+  let n = 0;
+  await Promise.all(list.map(i => requestLod(i, 'lo').then(() => onProgress?.(++n, list.length))));
+}
+function layersFor(info, mirror, lod) {
+  const e = geoCache.get(geoKey(info)), l = e[lod] || e.lo;
+  if (!mirror) return l.plain;
+  l.mirrored ??= { enamel: mirrorGeometry(l.plain.enamel), dentin: mirrorGeometry(l.plain.dentin), pulp: mirrorGeometry(l.plain.pulp) };
+  return l.mirrored;
+}
+function setLod(t, lod) {
+  if (!t || overrides.has(t.info.fdi)) return;
+  const l = layersFor(t.info, t.mSign < 0, lod);
+  for (const k of ['enamel', 'dentin', 'pulp']) t.m[k].geometry = l[k];
+  invalidate();
+}
+async function upgradeSelected() {
+  const t = state.sel; if (!t) return;
+  await requestLod(t.info, 'hi');
+  if (state.sel !== t || !byFdi.has(t.info.fdi) || byFdi.get(t.info.fdi) !== t) return;
+  setLod(t, 'hi'); buildSection();
+}
+
+/* =====================================================================
+   3) SAHNE, MALZEME, ARK YERLEŞİMİ
+   Dünya: +Y yukarı · +Z anterior · hastanın sağı −X (karşıdan bakış)
+   ===================================================================== */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' });
+renderer.localClippingEnabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = .86;
+let pixelRatio = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(pixelRatio);
+view.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef2f5);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(renderer), .04).texture;
+pm.dispose();
+
+const camera = new THREE.PerspectiveCamera(32, 1, .3, 900);
+const HOME = { pos: new THREE.Vector3(0, 6, 150), target: new THREE.Vector3(0, 0, 6) };
+camera.position.copy(HOME.pos);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME.target);
+controls.enableDamping = true; controls.dampingFactor = .1;
+controls.minDistance = 5; controls.maxDistance = 380; controls.zoomSpeed = 1.15; controls.panSpeed = 1.1; controls.rotateSpeed = .9; controls.screenSpacePanning = true;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c2ca, .3));
+const key = new THREE.DirectionalLight(0xfff6ec, 1.0); key.position.set(40, 90, 130);
+const fill = new THREE.DirectionalLight(0xe8f2ff, .24); fill.position.set(-90, -20, 80);
+const rim = new THREE.DirectionalLight(0xffffff, .62); rim.position.set(0, 70, -130);
+camera.add(new THREE.DirectionalLight(0xffffff, .68));
+scene.add(key, fill, rim, camera);
+
+const sectionPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+const MAT_KEYS = ['base', 'q1', 'q2', 'q3', 'q4', 'sel', 'dim'];
+const QC = { q1: 0x3f8fd0, q2: 0x37a877, q3: 0xdd9a2c, q4: 0xbd62bd };
+const M = { enamel: {}, dentin: {}, pulp: {} };
+for (const k of MAT_KEYS) {
+  const en = new THREE.Color(0xffffff), de = new THREE.Color(0xffffff);   // Doğal renk vertex color'dadır
+  if (QC[k]) { en.lerp(new THREE.Color(QC[k]), .48); de.lerp(new THREE.Color(QC[k]), .4); }
+  // Parlak mine için clearcoat yerine düşük pürüzlülük: entegre GPU'da belirgin şekilde daha ucuz
+  M.enamel[k] = new THREE.MeshStandardMaterial({ color: en, vertexColors: true, roughness: .27, metalness: 0, envMapIntensity: .3, transparent: true, opacity: .94 });
+  M.dentin[k] = new THREE.MeshStandardMaterial({ color: de, vertexColors: true, roughness: .78, envMapIntensity: .22 });
+  M.pulp[k] = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .55, emissive: 0x3a0a0a, emissiveIntensity: .5, envMapIntensity: .2 });
+}
+M.enamel.sel.emissive = new THREE.Color(0x0b7285); M.enamel.sel.emissiveIntensity = .07;
+const gingivaMat = new THREE.MeshStandardMaterial({ color: 0xe9929c, roughness: .38, envMapIntensity: .4, transparent: true, opacity: .86, depthWrite: false });
+const palateMat = gingivaMat.clone(); palateMat.side = THREE.DoubleSide; palateMat.color.set(0xe48a95);
+// Derinlik ön geçişi: saydam dişetinin arka yüzleri öne karışmaz, kökler temiz görünür
+const gingivaDepth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+
+const maxilla = new THREE.Group(); maxilla.name = 'maksilla';
+const mandPivot = new THREE.Group(); mandPivot.name = 'mandibula-eksen';
+const mandible = new THREE.Group(); mandible.name = 'mandibula';
+const HINGE = new THREE.Vector3(0, 32, -62);                  // Kondiler menteşe ekseni: şematik (doğrulanmalı)
+mandPivot.position.copy(HINGE); mandible.position.copy(HINGE).negate();
+mandPivot.add(mandible); scene.add(maxilla, mandPivot);
+
+/* Parabolik ark: z = z0 − k·x² */
+const ARCH = {
+  perm: { U: { k: .045, z0: 30 }, L: { k: .052, z0: 27.5 } },
+  prim: { U: { k: .082, z0: 19.5 }, L: { k: .1, z0: 17.6 } },
+};
+// Eğim (tork: + kuron bukkale; tip: + kuron meziale), derece — ortalama klinik yaklaşımlar, doğrulanmalı
+const TILT = {
+  perm: { U: { tq: [10, 8, 2, -4, -5, -7, -7, -8], tp: [3, 6, 7, 2, 2, 3, 0, -2] }, L: { tq: [4, 2, -6, -10, -12, -15, -15, -15], tp: [1, 1, 3, 1, 1, 2, 0, -2] } },
+  prim: { U: { tq: [4, 3, 0, -4, -5], tp: [1, 2, 2, 1, 0] }, L: { tq: [1, 0, -4, -8, -10], tp: [0, 0, 1, 1, 0] } },
+};
+function arcTable(k) {
+  const xs = [0], ss = [0], dx = .05;
+  for (let i = 1; i < 1600; i++) { const x = i * dx; xs.push(x); ss.push(ss[i - 1] + dx * Math.hypot(1, 2 * k * (x - dx / 2))); }
+  return s => { let lo = 0, hi = ss.length - 1; while (hi - lo > 1) { const c = (lo + hi) >> 1; ss[c] < s ? lo = c : hi = c; } return lerp(xs[lo], xs[hi], (s - ss[lo]) / (ss[hi] - ss[lo] || 1)); };
+}
+function archFrame(a, xOf, s, side) {
+  const x = xOf(Math.abs(s)) * side, z = a.z0 - a.k * x * x;
+  const normal = new THREE.Vector3(2 * a.k * x, 0, 1).normalize();
+  const mesial = new THREE.Vector3(-side, 0, 2 * a.k * Math.abs(x)).normalize();
+  return { x, z, normal, mesial };
+}
+const speeY = (s, S) => 1.6 * (s / S) ** 2;       // Spee eğrisi: şematik
+
+let teeth = [];
+const byFdi = new Map();
+const state = {
+  dent: 'perm', notation: 'fdi', sel: null, isolate: false, xray: false, labels: false, nums: false, quad: false, third: true,
+  section: { on: false, axis: 'MD', v: 0 }, gum: .86, open: 0, autoSpin: false, showOthers: false, vars: { carabelli: false, mb2: false, radix: false },
+};
+const overrides = new Map();     // fdi → yüklenmiş gerçek model
+let gingivaU = null, gingivaL = null, dirty = true;
+const invalidate = () => { dirty = true; };
+
+const setups = {};               // dentisyon → çözülmüş kapanış kaymaları
+async function ensureSetup(mode) {
+  if (setups[mode]) return false;
+  const key = 'dis-atlasi-setup-v2-g12:' + mode;
+  try { const s = localStorage.getItem(key); if (s) { setups[mode] = JSON.parse(s); return true; } } catch {}
+  const meshes = new Map(), meshFor = i => { const k = geoKey(i); if (!meshes.has(k)) { const e = geoCache.get(k); meshes.set(k, runJob({ seat: true, d: effMeasure(i), m: e.morph, primary: i.primary, fit: e.fit })); } return meshes.get(k); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), mat = q => new THREE.Matrix4().compose(q.root.position, q.root.quaternion, V(1, 1, 1));
+  const flat = (v, q) => v.clone().transformDirection(mat(q)).setY(0).normalize();
+  const tipW = (q, i) => { const p = q.tips[i]; return V(q.mSign * p[0], p[1], p[2]).applyMatrix4(mat(q)); };
+  const tipBy = (q, rx) => { const i = q.morph.cusps?.findIndex(c => rx.test(c.n)); return i >= 0 ? tipW(q, i) : null; };
+  const mean = list => list.reduce((s, p) => s.add(p), V(0, 0, 0)).multiplyScalar(1 / list.length);
+  const cuspAll = q => q.morph.cusps ? q.morph.cusps.filter(c => c.n !== 'Carabelli').map(c => tipW(q, q.morph.cusps.indexOf(c))) : [];
+  const distal = q => flat(V(-q.mSign, 0, 0), q), contactAfter = q => q.root.position.clone().setY(0).addScaledVector(distal(q), q.d.MD / 2);
+  const low = (q, p) => byFdi.get(({ 1: 4, 2: 3, 5: 8, 6: 7 })[q] * 10 + p);
+  const list = await Promise.all(teeth.map(async q => {
+    const r = await meshFor(q.info), m = mat(q), pos = new Float32Array(r.pos.length), v = V(0, 0, 0);
+    for (let i = 0; i < pos.length; i += 3) { v.set(q.mSign * r.pos[i], r.pos[i + 1], r.pos[i + 2]).applyMatrix4(m); pos[i] = v.x; pos[i + 1] = v.y; pos[i + 2] = v.z; }
+    const o = { fdi: q.info.fdi, q: q.info.q, p: q.info.p, upper: q.info.upper, fam: MORPH[q.info.code].fam, pos, idx: r.idx };
+    if (!q.info.upper) return o;
+    const dist = distal(q), norm = flat(V(0, 0, 1), q), L = low(q.info.q, q.info.p); o.dist = [dist.x, dist.z]; o.norm = [norm.x, norm.z];
+    let edge = -1e9; const lm = mat(L); { const lr = await meshFor(L.info), w = V(0, 0, 0); for (let i = 0; i < lr.pos.length; i += 3) { w.set(L.mSign * lr.pos[i], lr.pos[i + 1], lr.pos[i + 2]).applyMatrix4(lm); edge = Math.max(edge, w.y); } }
+    o.edge = edge; o.ob = (mode === 'perm' ? 1 : .6) * ({ 1: 2.5, 2: 2.2, 3: 1.6 }[q.info.p] || 0);
+    const count = mode === 'perm' ? 8 : 5, P = q.info.p, firstMolar = mode === 'perm' ? 6 : 5; let ref = null, tgt = null;
+    if (o.fam === 'canine') { const A = low(q.info.q, P); ref = q.root.position.clone().setY(0); tgt = contactAfter(A); o.key = { ds: tgt.clone().sub(ref).dot(dist), dn: 0 }; }
+    if (o.fam === 'posterior') {
+      const buc = tipBy(q, /^(Bukkal|Meziobukkal)$/), pal = tipBy(q, /^(Palatinal|Meziopalatinal)$/), A = low(q.info.q, P);
+      if (P >= firstMolar) { const mb = tipBy(A, /^Meziobukkal/), db = tipBy(A, /^Distobukkal/); if (mb && db) tgt = mb.clone().lerp(db, .5); }
+      else if (mode === 'perm') { const B = low(q.info.q, P); tgt = contactAfter(B); }
+      const fossa = mean(cuspAll(A));
+      o.key = { ds: buc && tgt ? tgt.clone().sub(buc).setY(0).dot(dist) : 0, dn: pal ? fossa.clone().sub(pal).setY(0).dot(norm) : 0 };
+    }
+    return o;
+  }));
+  const result = await runJob({ setup: true, teeth: list }, true);
+  setups[mode] = { delta: result.delta, stats: result.stats };
+  try { localStorage.setItem(key, JSON.stringify(setups[mode])); } catch {}
+  return true;
+}
+
+function clearTeeth() {
+  clearSection();
+  for (const t of teeth) t.root.removeFromParent();
+  teeth = []; byFdi.clear();
+  for (const g of [gingivaU, gingivaL]) if (g) { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); }
+}
+
+function buildDentition() {
+  clearTeeth();
+  const mode = state.dent, quads = mode === 'perm' ? [1, 2, 3, 4] : [5, 6, 7, 8], count = mode === 'perm' ? 8 : 5;
+  for (const q of quads) {
+    const info0 = INFO.get(q * 10 + 1), J = info0.upper ? 'U' : 'L', a = ARCH[mode][J], xOf = arcTable(a.k);
+    const side = info0.right ? -1 : 1, jaw = info0.upper ? maxilla : mandible, o = info0.upper ? -1 : 1;
+    let total = 0; for (let p = 1; p <= count; p++) total += measure(INFO.get(q * 10 + p).code).MD;
+    let cum = 0;
+    for (let p = 1; p <= count; p++) {
+      const info = INFO.get(q * 10 + p), d = measure(info.code), s = cum + d.MD / 2; cum += d.MD;
+      const f = archFrame(a, xOf, s, side);
+      const Y = new THREE.Vector3(0, o, 0), Z = f.normal.clone(), X = new THREE.Vector3().crossVectors(Y, Z).normalize();
+      const mSign = X.dot(f.mesial) > 0 ? 1 : -1;
+      const T = TILT[mode][J];
+      const B = new THREE.Matrix4().makeBasis(X, Y, Z);
+      B.multiply(new THREE.Matrix4().makeRotationX(THREE.MathUtils.degToRad(T.tq[p - 1])));
+      B.multiply(new THREE.Matrix4().makeRotationZ(-mSign * THREE.MathUtils.degToRad(T.tp[p - 1])));
+      const quat = new THREE.Quaternion().setFromRotationMatrix(B);
+      const fam = MORPH[info.code].fam;
+      const over = fam === 'posterior' ? .45 : fam === 'canine' ? .7 : .95;   // Örtülü kapanış payı (overbite yaklaşımı)
+      const tip = new THREE.Vector3(f.x, speeY(s, total) + o * over, f.z);
+      const pos = tip.clone().sub(new THREE.Vector3(0, d.kuron, 0).applyQuaternion(quat));
+      if (setups[mode]?.delta[info.fdi]) pos.add(new THREE.Vector3(...setups[mode].delta[info.fdi]));
+      const root = new THREE.Group(); root.position.copy(pos); root.quaternion.copy(quat); root.name = 'dis-' + info.fdi;
+      const spin = new THREE.Group(); root.add(spin);
+      const geo = geometryFor(info, mSign < 0);
+      const mk = (g, layer, order) => { const me = new THREE.Mesh(g, M[layer].base); me.renderOrder = order; me.userData.tooth = info.fdi; spin.add(me); return me; };
+      const t = { info, d: effMeasure(info), morph: geo.morph, tips: geo.tips, root, spin, mSign, s, side, m: { pulp: mk(geo.pulp, 'pulp', 1), dentin: mk(geo.dentin, 'dentin', 2), enamel: mk(geo.enamel, 'enamel', 3) } };
+      jaw.add(root); teeth.push(t); byFdi.set(info.fdi, t);
+    }
+  }
+  scene.updateMatrixWorld(true);
+  gingivaU = buildGingiva('U'); gingivaL = buildGingiva('L');
+  gingivaU.visible = gingivaL.visible = $('cGin').checked;
+  maxilla.add(gingivaU); mandible.add(gingivaL);
+  buildNumberLabels();
+  refresh();
+}
+function geometryFor(info, mirror) {
+  const e = geoCache.get(geoKey(info)), ov = overrides.get(info.fdi);
+  if (ov) return { ...(mirror ? ov.mirrored : ov.plain), morph: e.morph, tips: e.tips };
+  return { ...layersFor(info, mirror, 'lo'), morph: e.morph, tips: e.tips };
+}
+
+/* Dişeti: her dişin gerçek CEJ konumunu ve kök eksenini izler.
+   Serbest marjin festonlu, interdental papil kontakt altında, kök çıkıntıları (juga) bukkalde. */
+const catmull = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+function buildGingiva(J) {
+  const upper = J === 'U';
+  const list = teeth.filter(t => t.info.upper === upper).sort((p, q) => p.side * p.s - q.side * q.s);
+  const ctl = list.map(t => ({
+    s: t.side * t.s, p: t.root.position.clone(), axis: new THREE.Vector3(0, -1, 0).applyQuaternion(t.root.quaternion),
+    len: Math.min(t.d.kokL || t.d.kok, t.d.kok + 1), hw: t.d.BLs / 2 + .3, half: t.d.MD / 2, cl: t.d.kuron, jug: MORPH[t.info.code].fam === 'canine' ? 1.1 : .62,
+  }));
+  const first = ctl[0], last = ctl.at(-1), edge = last.s + last.half, S = edge + 4.5;
+  const baseY = upper ? Math.max(...ctl.map(t => t.p.y + t.len * Math.abs(t.axis.y))) + 1.6 : Math.min(...ctl.map(t => t.p.y - t.len * Math.abs(t.axis.y))) - 1.6;
+  const sample = s => {
+    if (s <= first.s || s >= last.s) {
+      const e = s <= first.s ? first : last, o = s <= first.s ? ctl[1] : ctl.at(-2);
+      const dir = e.p.clone().sub(o.p).setY(0).normalize();
+      return { p: e.p.clone().addScaledVector(dir, Math.abs(s - e.s)), axis: e.axis.clone(), len: e.len, hw: e.hw, cl: e.cl };
+    }
+    let i = 0; while (ctl[i + 1].s < s) i++;
+    const A = ctl[i], B = ctl[i + 1], k = ease((s - A.s) / (B.s - A.s));
+    return { p: A.p.clone().lerp(B.p, k), axis: A.axis.clone().lerp(B.axis, k).normalize(), len: lerp(A.len, B.len, k), hw: lerp(A.hw, B.hw, k), cl: lerp(A.cl, B.cl, k) };
+  };
+  const nS = 340, SEG = 2, rings = [], lingual = [];
+  for (let j = 0; j <= nS; j++) {
+    const s = lerp(-S, S, j / nS), c = sample(s), q0 = sample(s - .25).p, q1 = sample(s + .25).p;
+    const T = q1.sub(q0).normalize(), N = new THREE.Vector3().crossVectors(T, c.axis).normalize();
+    const out = new THREE.Vector3(c.p.x, 0, c.p.z - (upper ? 8 : 6)).normalize();
+    if (N.dot(out) < 0) N.negate();
+    let near = ctl[0], nd = 1e9; for (const t of ctl) { const q = Math.abs(s - t.s); if (q < nd) { nd = q; near = t; } }
+    const dn = clamp((s - near.s) / near.half, -1, 1), pap = dn * dn * dn * dn;
+    const e = sm(0, 4.5, Math.abs(s) - edge), hw = c.hw * (1 - e * .42), L = Math.abs(baseY - c.p.y) / Math.max(.6, Math.abs(c.axis.y));
+    const m = (.35 + near.cl * .27 * pap) * (1 - e) - e * .6;
+    const jb = near.jug * (1 - dn * dn) * (1 - e) * sm(.2, 1, 1);
+    const P = [[hw, m], [hw + .4, m - 1.8], [hw + .7 + jb, -L * .4], [hw + .75 + jb * .35, -L * .8], [hw + .45, -L], [0, -L], [-hw - .45, -L], [-hw - .75, -L * .8], [-hw - .7, -L * .4], [-hw - .4, m - 1.8], [-hw, m], [-hw * .42, m - .3], [0, m - .45], [hw * .42, m - .3]];
+    const ring = [], n = P.length;
+    for (let i = 0; i < n; i++) for (let u = 0; u < SEG; u++) {
+      const t = u / SEG, a = P[(i + n - 1) % n], b = P[i], d = P[(i + 1) % n], f = P[(i + 2) % n];
+      const off = catmull(a[0], b[0], d[0], f[0], t), h = catmull(a[1], b[1], d[1], f[1], t);
+      ring.push([c.p.x + N.x * off - c.axis.x * h, c.p.y + N.y * off - c.axis.y * h, c.p.z + N.z * off - c.axis.z * h]);
+    }
+    rings.push(ring); lingual.push(ring[9 * SEG]);
+  }
+  const me = new THREE.Mesh(loft(rings), gingivaMat); me.renderOrder = 6; me.name = 'diseti-' + J;
+  const pre = new THREE.Mesh(me.geometry, gingivaDepth); pre.renderOrder = 5; me.add(pre);
+  if (upper) {                                   // Sert damak: palatinal duvardan orta hatta kubbe
+    const pos = [], idx = [], nU = 14, W = lingual.length;
+    const vault = Math.max(...ctl.map(t => t.p.y)) + 11;
+    lingual.forEach(l => { for (let u = 0; u <= nU; u++) { const k = u / nU; pos.push(l[0] * (1 - k), lerp(l[1], vault, Math.sin(k * Math.PI / 2)), l[2]); } });
+    for (let j = 0; j < W - 1; j++) for (let u = 0; u < nU; u++) { const a = j * (nU + 1) + u, b = a + 1, c = a + nU + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const pal = new THREE.Mesh(g, palateMat); pal.renderOrder = 6; pal.name = 'damak'; me.add(pal);
+  }
+  return me;
+}
+
+/* ---------- Malzeme durumu ---------- */
+function syncMaterials() {
+  const x = state.xray, clip = state.section.on && state.sel ? [sectionPlane] : [];
+  for (const k of MAT_KEYS) {
+    const e = M.enamel[k], d = M.dentin[k], p = M.pulp[k], dim = k === 'dim';
+    e.opacity = x ? (dim ? .025 : .17) : dim ? .05 : .94; e.depthWrite = !x && !dim;
+    d.transparent = x || dim; d.opacity = x ? (dim ? .05 : .24) : dim ? .07 : 1; d.depthWrite = !x && !dim;
+    p.transparent = dim; p.opacity = dim ? .28 : 1; p.depthWrite = !dim;
+    const cp = k === 'sel' ? clip : [];
+    for (const mat of [e, d, p]) { mat.clippingPlanes = cp; mat.needsUpdate = true; }
+  }
+  for (const mat of [prepMat, restMat, occMat]) { mat.clippingPlanes = clip; mat.needsUpdate = true; }
+  for (const g of [gingivaMat, palateMat]) { g.opacity = x ? Math.min(state.gum, .16) : state.gum; g.needsUpdate = true; }
+}
+function refresh() {
+  for (const t of teeth) {
+    const quadKey = 'q' + ((t.info.q - 1) % 4 + 1);
+    const st = t === state.sel ? 'sel' : (state.sel && state.isolate) ? 'dim' : state.quad ? quadKey : 'base';
+    for (const l of ['enamel', 'dentin', 'pulp']) t.m[l].material = M[l][st];
+    t.m.pulp.visible = state.xray || (t === state.sel && state.section.on);
+    t.m.dentin.visible = st !== 'dim';                          // Solgun komşularda yalnızca kuron silueti
+    const cutting = state.section.on && state.sel;              // Kesitte komşular yüzeyin önüne geçmesin
+    t.root.visible = cutting || (state.sel && state.isolate && !state.showOthers) ? t === state.sel : (t.info.primary || t.info.p !== 8 || state.third);
+  }
+  const ginOn = $('cGin').checked && !state.isolate;
+  if (gingivaU) gingivaU.visible = gingivaL.visible = ginOn;
+  applyClinicalVisibility();
+  syncMaterials(); invalidate();
+}
+
+/* =====================================================================
+   4) KESİT — stencil kapaklarıyla mine/dentin/pulpa katmanları dolu görünür
+   ===================================================================== */
+const stencilBack = new THREE.MeshBasicMaterial({ depthWrite: false, depthTest: false, colorWrite: false, side: THREE.BackSide, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: THREE.IncrementWrapStencilOp, stencilZFail: THREE.IncrementWrapStencilOp, stencilZPass: THREE.IncrementWrapStencilOp, clippingPlanes: [sectionPlane] });
+const stencilFront = stencilBack.clone(); stencilFront.side = THREE.FrontSide;
+stencilFront.stencilFail = stencilFront.stencilZFail = stencilFront.stencilZPass = THREE.DecrementWrapStencilOp;
+stencilFront.clippingPlanes = [sectionPlane];
+const capGeo = new THREE.PlaneGeometry(90, 90);
+const capMats = [0xfbf7ec, 0xe9cf96, 0xd8343f].map(c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp }));
+let sectionObjects = [], capMeshes = [];
+function clearSection() {
+  for (const o of [...sectionObjects, ...capMeshes]) o.removeFromParent();
+  sectionObjects = []; capMeshes = [];
+}
+function buildSection() {
+  clearSection();
+  const t = state.sel; if (!t || !state.section.on) return;
+  const layers = clin.t === t && clin.prep ? [clin.showRest ? clin.rest.geometry : null, clin.prep.geometry, t.m.pulp.geometry] : [t.m.enamel.geometry, t.m.dentin.geometry, t.m.pulp.geometry];
+  layers.forEach((g, i) => {
+    if (!g) return;
+    const base = 20 + i * 3;
+    const b = new THREE.Mesh(g, stencilBack), f = new THREE.Mesh(g, stencilFront);
+    b.renderOrder = base; f.renderOrder = base + 1;
+    const cap = new THREE.Mesh(capGeo, capMats[i]); cap.renderOrder = base + 2;
+    t.spin.add(b, f); scene.add(cap); sectionObjects.push(b, f); capMeshes.push(cap);
+  });
+  updateSectionPlane();
+}
+const _a = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _l = new THREE.Vector3();
+function updateSectionPlane() {
+  const t = state.sel; if (!t || !state.section.on) return;
+  t.spin.updateWorldMatrix(true, false);
+  // "MD kesit": mezial ve distali birlikte gösteren düzlem, bukkolingual eksende ilerler.
+  // "BL kesit": bukkal ve linguali birlikte gösteren düzlem, meziodistal eksende ilerler.
+  const alongX = state.section.axis === 'BL';
+  const ext = (alongX ? t.d.MD : t.d.BL) / 2 + .2, off = state.section.v / 100 * ext;
+  _a.set(alongX ? t.mSign : 0, 0, alongX ? 0 : 1).transformDirection(t.spin.matrixWorld);
+  _l.set(alongX ? t.mSign * off : 0, (t.d.kuron - t.d.kok) / 2, alongX ? 0 : off);
+  _p.copy(_l).applyMatrix4(t.spin.matrixWorld);
+  sectionPlane.setFromNormalAndCoplanarPoint(_a.clone().negate(), _p);       // + yön (mezial/bukkal) kesilir
+  for (const c of capMeshes) { c.position.copy(_p); c.lookAt(_p.clone().add(_a)); }
+}
+
+/* =====================================================================
+   5) İNCELEME — seçim, izolasyon, kamera, etiketler
+   ===================================================================== */
+let tween = null;
+function flyTo(pos, target, dur = 620) {
+  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos.clone(), t1: target.clone(), start: performance.now(), dur };
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) tween.dur = 1;
+  invalidate();
+}
+function toothCenter(t) { return t.spin.localToWorld(new THREE.Vector3(0, (t.d.kuron - (t.d.kokL || t.d.kok)) / 2, 0)); }
+function setToothView(v) {
+  const t = state.sel; if (!t) return;
+  t.spin.rotation.y = 0; $('spin').value = 0; $('spinVal').textContent = '0°'; t.root.updateWorldMatrix(true, true);
+  const dir = { occ: [0, 1, .05], buc: [0, .12, 1], lin: [0, .12, -1], mes: [t.mSign, .1, .02], dis: [-t.mSign, .1, .02] }[v];
+  const w = new THREE.Vector3(...dir).normalize().transformDirection(t.root.matrixWorld);
+  const c = toothCenter(t), dist = (t.d.kuron + (t.d.kokL || t.d.kok)) * 2.35;
+  flyTo(c.clone().add(w.multiplyScalar(dist)), c);
+  document.querySelectorAll('#viewBtns button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+}
+async function selectTooth(fdi, { focus = true } = {}) {
+  const info = INFO.get(fdi); if (!info) return;
+  if (info.primary !== (state.dent === 'prim')) await setDentition(info.primary ? 'prim' : 'perm');
+  if (info.p === 8 && !state.third) { state.third = true; $('cThird').checked = true; }
+  if (state.sel !== byFdi.get(fdi)) clearClinical();
+  if (state.sel && state.sel !== byFdi.get(fdi)) { state.sel.spin.rotation.y = 0; setLod(state.sel, 'lo'); }
+  state.sel = byFdi.get(fdi); state.isolate = true;
+  $('tools').classList.add('show'); $('camBar').classList.add('show'); $('status').textContent = 'İzole görünüm · Sürükle: döndür · Tekerlek: yakınlaştır · Sağ tuş: kaydır';
+  const pos = info.upper ? ['Palatinal', info.p <= 3 ? 'Labial' : 'Bukkal'] : ['Lingual', info.p <= 3 ? 'Labial' : 'Bukkal'];
+  $('vLin').textContent = pos[0]; $('vBuc').textContent = pos[1];
+  $('vOcc').textContent = MORPH[info.code].fam === 'posterior' ? 'Okluzal' : 'İnsizal';
+  clearMeasure(); refresh(); buildSection(); renderInfo(); renderDesign(); renderChart(); upgradeSelected();
+  if (focus) setToothView('buc');
+  document.getElementById('right').classList.add('open');
+  if (innerWidth > 1100) document.getElementById('right').classList.remove('open');
+}
+function exitIsolation() {
+  clearClinical();
+  if (state.sel) { state.sel.spin.rotation.y = 0; setLod(state.sel, 'lo'); }
+  state.sel = null; state.isolate = false; state.autoSpin = false; setSection('off');
+  $('btnAuto').classList.remove('on'); $('tools').classList.remove('show'); $('camBar').classList.remove('show');
+  $('status').textContent = 'İncelemek için bir dişe tıklayın';
+  meas.on = false; $('btnMeasure').classList.remove('on'); clearMeasure();
+  refresh(); renderInfo(); renderDesign(); renderChart(); flyTo(HOME.pos, HOME.target);
+}
+function setSection(v) {
+  state.section.on = v !== 'off'; if (v !== 'off') state.section.axis = v;
+  segSet('segCut', v); $('cut').disabled = v === 'off';
+  refresh(); buildSection(); updateCutLabel();
+  if (v !== 'off' && state.sel) setToothView(v === 'MD' ? 'buc' : 'mes');   // Kamera kesit yüzüne baksın
+}
+function updateCutLabel() {
+  const t = state.sel;
+  if (!t || !state.section.on) { $('cutVal').textContent = '—'; return; }
+  const ext = (state.section.axis === 'BL' ? t.d.MD : t.d.BL) / 2 + .2, mm = state.section.v / 100 * ext;
+  const dirs = state.section.axis === 'BL' ? ['D', 'M'] : ['L', 'B'];
+  $('cutVal').textContent = `${Math.abs(mm).toFixed(1).replace('.', ',')} mm ${mm === 0 ? '' : mm > 0 ? dirs[1] : dirs[0]}`;
+}
+
+/* HTML etiketleri: ekrana izdüşüm, arkaya bakan yüzey etiketleri soluklaşır */
+const labelsEl = document.getElementById('labels');
+let numberLabels = [], surfaceLabels = [], surfaceFor = null;
+const makeLabel = (cls, text) => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.textContent = text; e.style.display = 'none'; labelsEl.append(e); return e; };
+const noText = t => state.notation === 'fdi' ? t.info.fdi : state.notation === 'uni' ? t.info.uni : t.info.pal;
+function buildNumberLabels() {
+  numberLabels.forEach(l => l.el.remove());
+  numberLabels = teeth.map(t => ({ t, el: makeLabel('num', noText(t)), p: new THREE.Vector3(0, -2.4, t.d.BL / 2 + 1.5), n: new THREE.Vector3(0, 0, 1) }));
+}
+function buildSurfaceLabels() {
+  surfaceLabels.forEach(l => l.el.remove()); surfaceLabels = []; surfaceFor = state.sel;
+  const t = state.sel; if (!t || !state.labels) return;
+  const d = t.d, m = t.morph, s = t.mSign, ant = m.fam !== 'posterior', up = t.info.upper, midY = d.kuron * .52;
+  const add = (cls, text, p, n) => surfaceLabels.push({ t, el: makeLabel(cls, text), p: new THREE.Vector3(...p), n: n ? new THREE.Vector3(...n) : null });
+  add('surf', 'Mezial', [s * (d.MD / 2 + .8), midY, 0], [s, 0, 0]);
+  add('surf', 'Distal', [-s * (d.MD / 2 + .8), midY, 0], [-s, 0, 0]);
+  add('surf', ant ? 'Labial' : 'Bukkal', [0, midY, d.BL / 2 + .8], [0, 0, 1]);
+  add('surf', up ? 'Palatinal' : 'Lingual', [0, midY, -d.BL / 2 - .8], [0, 0, -1]);
+  add('surf', ant ? 'İnsizal' : 'Okluzal', [0, d.kuron + 1.6, 0], [0, 1, 0]);
+  if (m.fam === 'posterior') {
+    m.cusps.forEach((c, i) => { const q = t.tips[i]; add('cusp', c.n, [s * q[0], q[1] + .4, q[2]], [0, 1, 0]); });
+  } else if (m.fam === 'canine') {
+    add('cusp', 'Tüberkül tepesi', [s * m.u0 * d.MD / 2 * m.topA, d.kuron + .5, 0], [0, 1, 0]);
+    add('cusp', 'Cingulum', [0, d.kuron * .18, -d.BL / 2 - .2], [0, 0, -1]);
+  } else {
+    add('cusp', m.mam ? 'Kesici kenar · mamelonlar' : 'Kesici kenar', [0, d.kuron + .4, 0], [0, 1, 0]);
+    add('cusp', 'Cingulum', [0, d.kuron * .18, -d.BL / 2 - .2], [0, 0, -1]);
+  }
+}
+const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3();
+function placeLabel(l, w, h, parent, fadeBack) {
+  _v.copy(l.p).applyMatrix4(parent.matrixWorld);
+  let facing = 1;
+  if (l.n) { _n.copy(l.n).transformDirection(parent.matrixWorld); _c.copy(camera.position).sub(_v).normalize(); facing = _n.dot(_c); }
+  if (!fadeBack && facing < .08) { l.el.style.display = 'none'; return; }
+  _v.project(camera);
+  if (_v.z > 1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1) { l.el.style.display = 'none'; return; }
+  l.el.style.display = 'block';
+  l.el.style.opacity = fadeBack && facing < -.12 ? .3 : 1;
+  l.el.style.transform = `translate(-50%,-50%) translate(${((_v.x + 1) / 2 * w).toFixed(1)}px,${((1 - _v.y) / 2 * h).toFixed(1)}px)`;
+}
+function updateLabels() {
+  const w = view.clientWidth, h = view.clientHeight, showNums = state.nums && !state.isolate;
+  for (const l of numberLabels) {
+    const jawOn = l.t.info.upper ? maxilla.visible : mandPivot.visible;
+    if (!showNums || !l.t.root.visible || !jawOn) { l.el.style.display = 'none'; continue; }
+    placeLabel(l, w, h, l.t.spin, false);
+  }
+  if (surfaceFor !== (state.labels ? state.sel : null)) buildSurfaceLabels();
+  for (const l of surfaceLabels) {
+    if (clin.t === l.t && (clin.prep || clin.occ) && l.el.classList.contains('cusp')) { l.el.style.display = 'none'; continue; }   // Preparasyonda tüberküller yok
+    placeLabel(l, w, h, l.t.spin, true);
+  }
+  if (meas.label) placeLabel(meas.label, w, h, meas.label.t.spin, true);
+}
+
+/* =====================================================================
+   6) GERÇEK MODEL YÜKLEYİCİ
+   Beklenen: mm birimi, orijin CEJ, +Y okluzal, +Z bukkal, +X mezial (sağ/sol otomatik aynalanır).
+   GLB mesh adları: mine|enamel · dentin · pulpa|pulp|kanal|canal. STL tek katman (mine) sayılır.
+   Kullanım: await loadToothModel(36, 'modeller/36.glb') veya File nesnesi.
+   ===================================================================== */
+function normalizeGeo(list) {
+  if (!list.length) { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); e.setAttribute('normal', new THREE.Float32BufferAttribute([], 3)); e.setIndex([]); return e; }
+  const clean = list.map(g => { const c = g.clone(); for (const n of Object.keys(c.attributes)) if (n !== 'position') c.deleteAttribute(n); return mergeVertices(c, 1e-4); });
+  const out = clean.length > 1 ? mergeGeometries(clean) : clean[0];
+  out.computeVertexNormals(); out.computeBoundingSphere(); return out;
+}
+async function loadToothModel(fdi, source) {
+  if (!INFO.has(fdi)) throw new Error('Geçersiz FDI: ' + fdi);
+  const name = String(source.name || source).toLowerCase();
+  const buf = source instanceof Blob ? await source.arrayBuffer() : await (await fetch(source)).arrayBuffer();
+  const parts = { enamel: [], dentin: [], pulp: [] };
+  if (name.endsWith('.stl')) parts.enamel.push(new STLLoader().parse(buf));
+  else if (name.endsWith('.glb') || name.endsWith('.gltf')) {
+    const gltf = await new GLTFLoader().parseAsync(buf, '');
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), n = (o.name + ' ' + (o.material?.name || '')).toLowerCase();
+      (/pulp|kanal|canal/.test(n) ? parts.pulp : /dentin/.test(n) ? parts.dentin : parts.enamel).push(g);
+    });
+  } else throw new Error('Yalnızca .glb, .gltf ve .stl desteklenir.');
+  if (!parts.enamel.length && !parts.dentin.length) throw new Error('Dosyada kullanılabilir mesh bulunamadı.');
+  const plain = { enamel: normalizeGeo(parts.enamel), dentin: normalizeGeo(parts.dentin), pulp: normalizeGeo(parts.pulp) };
+  plain.pulp.setAttribute('color', new THREE.Float32BufferAttribute(new Array(plain.pulp.attributes.position.count * 3).fill(0).map((_, i) => [.86, .16, .2][i % 3]), 3));
+  const mirrored = { enamel: mirrorGeometry(plain.enamel), dentin: mirrorGeometry(plain.dentin), pulp: mirrorGeometry(plain.pulp) };
+  overrides.set(fdi, { plain, mirrored, name: source.name || String(source) });
+  await rebuildKeepSelection();
+}
+/* Art arda değişiklikler tek yeniden kuruluma birleşir; üretim bitmeden sahne değişmez */
+let rebuildJob = null, rebuildAgain = false;
+function rebuildKeepSelection() {
+  rebuildAgain = true;
+  return rebuildJob ??= (async () => {
+    try {
+      while (rebuildAgain) { rebuildAgain = false; await prepare([...INFO.values()].filter(i => i.primary === (state.dent === 'prim'))); }
+      clearClinical();
+      const f = state.sel?.info.fdi, spinV = state.sel?.spin.rotation.y || 0;
+      state.sel = null; buildDentition();
+      if (f && byFdi.has(f)) { state.sel = byFdi.get(f); state.sel.spin.rotation.y = spinV; refresh(); buildSection(); surfaceFor = null; renderInfo(); upgradeSelected(); }
+      meas.group = null; clearMeasure(); renderDesign(); renderChart();
+    } finally { rebuildJob = null; }
+  })();
+}
+
+/* =====================================================================
+   7) ARAYÜZ
+   ===================================================================== */
+function $(id) { return document.getElementById(id); }
+function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+const fmt = v => v == null ? '—' : String(v).replace('.', ',');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STATUS = { eslesti: ['Kaynakla eşleşti', 'ok'], kismi: ['Kısmen doğrulandı', 'mid'], celiskili: ['Kaynaklar çelişiyor', 'bad'] };
+const statusBadge = d => { const [l, c] = STATUS[d.durum] || ['Doğrulanmadı', 'bad']; return ` <span class="st ${c}">${l}</span>`; };
+
+function renderInfo() {
+  const el = $('info'), t = state.sel;
+  if (!t) {
+    el.innerHTML = `<div class="empty"><b>Diş seçilmedi.</b><br>Modelden veya şemadan bir diş seçin ya da numarasıyla arayın.</div>
+    <div class="warn">Bu atlas eğitim amaçlı prosedürel bir modeldir. Klinik karar için kullanılmamalıdır. Her dişin doğrulama durumu ve kaynakları bilgi panelindedir.</div>`;
+    return;
+  }
+  const { info: i, d } = t, c = CLINICAL[i.code], rootsN = t.morph.roots.single ? 1 : t.morph.roots.list.length;
+  const rootNames = t.morph.roots.single ? 'tek kök' : t.morph.roots.list.map(r => r.n).join(', ');
+  const ov = overrides.get(i.fdi);
+  el.innerHTML = `
+  <section style="padding-top:2px"><h3>${esc(i.tr)}</h3><div class="lat">${esc(i.la)}</div>
+   <div class="nums"><div><small>FDI</small><b>${i.fdi}</b></div><div><small>Universal</small><b>${i.uni}</b></div><div><small>Palmer</small><b>${i.pal}</b></div></div>
+  </section>
+  <section><h2>Kök ve kanal</h2><table>
+   <tr><td>Kök sayısı (modeldeki)</td><td>${rootsN} <small>(${esc(rootNames)})</small></td></tr>
+   <tr><td>Olası kanal sayısı</td><td>${esc(c.kanal)}</td></tr></table>
+   <dl><dt>Sık varyasyonlar</dt><dd>${esc(c.var)}</dd></dl>
+  </section>
+  <section><h2>Ortalama ölçüler (mm)${statusBadge(measure(i.code))}</h2>${measure(i.code).dogrulamaNotu ? `<div class="warn" style="margin:0 0 6px">${esc(measure(i.code).dogrulamaNotu)}</div>` : ''}<table>
+   <tr><td>Kuron uzunluğu</td><td>${fmt(d.kuron)}</td></tr>
+   <tr><td>Kök uzunluğu</td><td>${fmt(d.kok)}${d.kokL && d.kokL !== d.kok ? ` / ${fmt(d.kokL)} (P)` : ''}</td></tr>
+   <tr><td>MD genişlik (kuron / serviks)</td><td>${fmt(d.MD)} / ${fmt(d.MDs)}</td></tr>
+   <tr><td>BL genişlik (kuron / serviks)</td><td>${fmt(d.BL)} / ${fmt(d.BLs)}</td></tr>
+   <tr><td>CEJ eğriliği (M / D)</td><td>${fmt(d.cejM)} / ${fmt(d.cejD)}</td></tr></table>
+  </section>
+  <section><h2>Gelişim <span class="st ok">AAPD</span></h2><table>
+   <tr><td>Sürme yaşı</td><td>${esc(d.surme)}${/ay/.test(d.surme) ? '' : ' yaş'}</td></tr>
+   <tr><td>Kök gelişiminin tamamlanması</td><td>${esc(d.kokTamam)} yaş</td></tr></table>
+  </section>
+  <section><h2>Klinik notlar</h2><dl>
+   <dt>Kontakt noktaları</dt><dd>${esc(c.kontakt)}</dd>
+   <dt>CEJ eğriliği</dt><dd>${esc(c.cej)}</dd>
+   <dt>Endodontik giriş kavitesi</dt><dd>${esc(c.giris)}</dd></dl>
+  </section>
+  <section><h2>Gerçek model</h2>
+   <input id="fileModel" type="file" accept=".glb,.gltf,.stl" aria-label="Bu diş için GLB veya STL modeli yükle" style="width:100%">
+   ${ov ? `<div style="margin-top:6px">Yüklü: <b>${esc(ov.name)}</b> <button id="btnProc">Prosedürele dön</button></div>` : ''}
+   <div id="modelErr"></div>
+  </section>
+  <section><h2>Kaynaklar</h2><ul class="src">${DB.kaynaklar.map(k => `<li><a href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">${esc(k.ad)}</a><small>${esc(k.kapsam)}</small></li>`).join('')}</ul>
+   <div class="warn">Ölçüler Wheeler'ı kaynak gösteren ikincil yayınlarla karşılaştırıldı. Basılı kitapla son kontrol önerilir.</div></section>`;
+  $('fileModel').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { await loadToothModel(i.fdi, f); } catch (err) { $('modelErr').innerHTML = `<div class="warn">${esc(err.message)}</div>`; }
+  };
+  if (ov) $('btnProc').onclick = () => { overrides.delete(i.fdi); rebuildKeepSelection(); };
+}
+function renderChart() {
+  const el = $('chart'), prim = state.dent === 'prim', n = prim ? 5 : 8; el.className = prim ? 'prim' : '';
+  const rows = prim ? [[5, 6], [8, 7]] : [[1, 2], [4, 3]], parts = [];
+  rows.forEach((r, ri) => {
+    const seq = []; for (let p = n; p >= 1; p--) seq.push(r[0] * 10 + p); for (let p = 1; p <= n; p++) seq.push(r[1] * 10 + p);
+    seq.forEach((f, ix) => {
+      const i = INFO.get(f), txt = state.notation === 'fdi' ? f : state.notation === 'uni' ? i.uni : i.pal;
+      parts.push(`<button data-f="${f}" title="${esc(i.tr)}" aria-label="${esc(i.tr)}, ${f}" class="${state.sel?.info.fdi === f ? 'on ' : ''}${ix === n ? 'mid ' : ''}${ri ? 'row2' : ''}">${txt}</button>`);
+    });
+  });
+  el.innerHTML = parts.join('');
+}
+$('chart').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { selectTooth(+b.dataset.f); closeDrawers(); } });
+
+async function setDentition(v) {
+  if (state.dent === v) return;
+  clearClinical();
+  $('status').textContent = 'Modeller hazırlanıyor…';
+  await prepare([...INFO.values()].filter(i => i.primary === (v === 'prim')));
+  $('status').textContent = 'İncelemek için bir dişe tıklayın';
+  state.sel = null; state.isolate = false; state.dent = v; setSection('off');
+  $('tools').classList.remove('show'); $('camBar').classList.remove('show'); segSet('segDent', v);
+  $('l3').classList.toggle('off', v === 'prim'); $('cThird').disabled = v === 'prim';
+  $('varSec').style.display = v === 'prim' ? 'none' : '';
+  meas.on = false; $('btnMeasure').classList.remove('on'); clearMeasure();
+  buildDentition();
+  if (await ensureSetup(v)) buildDentition();
+  renderInfo(); renderDesign(); renderChart();
+  const dz = v === 'prim' ? .68 : 1;
+  flyTo(HOME.pos.clone().multiplyScalar(dz), HOME.target);
+}
+
+/* Arama: Türkçe karakter duyarsız; numara, ad, Latince ve eşanlamlılar */
+const norm = s => String(s).toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+const SEARCH = ALL_FDI.map(f => { const i = INFO.get(f); return { f, i, hay: norm(`${i.tr} ${i.la} ${i.en} ${i.primary ? 'sut' : 'kalici'} ${i.p === 8 && !i.primary ? 'yirmilik yirmi yas' : ''} ${i.upper ? 'maksilla' : 'mandibula'} ${i.p <= 2 ? 'kesici' : ''} ${i.p === 3 ? 'kopek canine' : ''}`) }; });
+function searchTeeth(q) {
+  const toks = norm(q).split(' ').filter(Boolean); if (!toks.length) return [];
+  const wantPrim = toks.includes('sut'), hasNum = toks.some(x => /^\d+$/.test(x));
+  return SEARCH.filter(e => {
+    if (!hasNum && !wantPrim && e.i.primary !== (state.dent === 'prim')) return false;
+    return toks.every(x => /^\d+$/.test(x) ? (String(e.f) === x || (state.notation === 'uni' && String(e.i.uni) === x)) : e.hay.includes(x));
+  }).slice(0, 12);
+}
+$('search').addEventListener('input', e => {
+  const r = searchTeeth(e.target.value);
+  $('results').innerHTML = r.map(x => `<button data-f="${x.f}"><b>${x.f}</b> ${esc(x.i.tr)}</button>`).join('') || (e.target.value.trim() ? '<span style="color:var(--muted);padding:3px">Sonuç yok</span>' : '');
+});
+$('search').addEventListener('keydown', e => { if (e.key === 'Enter') { const r = searchTeeth(e.target.value); if (r[0]) { selectTooth(r[0].f); closeDrawers(); } } });
+$('results').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { selectTooth(+b.dataset.f); closeDrawers(); } });
+
+$('segDent').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setDentition(b.dataset.v); });
+$('segNum').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.notation = b.dataset.v; segSet('segNum', state.notation);
+  numberLabels.forEach(l => l.el.textContent = noText(l.t)); renderChart(); invalidate();
+});
+$('segCut').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSection(b.dataset.v); });
+$('viewBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setToothView(b.dataset.v); });
+$('cut').addEventListener('input', e => { state.section.v = +e.target.value; updateSectionPlane(); updateCutLabel(); invalidate(); });
+$('spin').addEventListener('input', e => { if (state.sel) { state.sel.spin.rotation.y = THREE.MathUtils.degToRad(+e.target.value); $('spinVal').textContent = e.target.value + '°'; updateSectionPlane(); invalidate(); } });
+$('btnAuto').onclick = () => { state.autoSpin = !state.autoSpin; $('btnAuto').classList.toggle('on', state.autoSpin); };
+$('btnExit').onclick = exitIsolation;
+addEventListener('keydown', e => { if (e.key === 'Escape' && state.sel) exitIsolation(); });
+
+const bind = (id, fn) => $(id).addEventListener('change', e => fn(e.target.checked));
+bind('cMax', v => { maxilla.visible = v; invalidate(); });
+bind('cMan', v => { mandPivot.visible = v; invalidate(); });
+bind('cGin', () => refresh());
+bind('cThird', v => {
+  state.third = v;
+  if (!v && state.sel?.info.p === 8 && !state.sel.info.primary) exitIsolation();
+  refresh();
+});
+bind('cQuad', v => { state.quad = v; refresh(); });
+bind('cNums', v => { state.nums = v; invalidate(); });
+bind('cXray', v => { state.xray = v; refresh(); });
+bind('cLabels', v => { state.labels = v; surfaceFor = undefined; invalidate(); });
+for (const [id, k] of [['vCar', 'carabelli'], ['vMb2', 'mb2'], ['vRad', 'radix']]) bind(id, v => { state.vars[k] = v; rebuildKeepSelection(); });
+
+$('gum').addEventListener('input', e => { state.gum = +e.target.value / 100; $('gumVal').textContent = '%' + e.target.value; syncMaterials(); invalidate(); });
+const MAX_OPEN = THREE.MathUtils.degToRad(27);
+$('open').addEventListener('input', e => {
+  state.open = +e.target.value / 100; mandPivot.rotation.x = state.open * MAX_OPEN;
+  mandPivot.updateMatrixWorld(true);
+  const r = Math.hypot(HINGE.y, 30 - HINGE.z);
+  $('openVal').textContent = Math.round(2 * r * Math.sin(state.open * MAX_OPEN / 2)) + ' mm (yaklaşık)';
+  updateSectionPlane(); invalidate();
+});
+
+$('btnPng').onclick = () => {
+  renderer.render(scene, camera);          // preserveDrawingBuffer kullanmadan, aynı karede oku
+  renderer.domElement.toBlob(b => {
+    const a = document.createElement('a'), n = state.sel ? `dis_${state.sel.info.fdi}` : 'agiz';
+    a.href = URL.createObjectURL(b); a.download = `atlas_${n}.png`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, 'image/png');
+};
+
+/* =====================================================================
+   7b) TASARIM MODU — parametrik düzenleme, ölçüm, STL
+   Eğitim ve mum modelaj içindir; klinik restorasyon üretimi için onaylı CAD yerine geçmez.
+   ===================================================================== */
+const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const DESIGN_FIELDS = [['kuron', 'Kuron boyu'], ['kok', 'Kök boyu'], ['kokL', 'Palatinal kök boyu'], ['MD', 'MD genişlik'], ['MDs', 'MD serviks'], ['BL', 'BL genişlik'], ['BLs', 'BL serviks'], ['cejM', 'CEJ eğriliği M'], ['cejD', 'CEJ eğriliği D']];
+const num1 = v => (+v).toFixed(1).replace('.', ',');
+
+function renderDesign() {
+  const el = $('design'), t = state.sel;
+  if (!t) { el.innerHTML = '<div class="empty"><b>Diş seçilmedi.</b><br>Tasarlamak için bir diş seçin.</div>'; return; }
+  const ref = measure(t.info.code), cur = effMeasure(t.info), ds = designs.get(t.info.fdi);
+  const row = (key, label, v, min, max, step, shown) => `<label class="dr"><span>${label}</span><b id="dv-${key}">${shown}</b><input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${label}"></label>`;
+  let h = `<div class="warn">Eğitim ve mum modelaj içindir. Hastaya uygulanacak restorasyon için onaylı CAD/CAM ve klinik değerlendirme gerekir.</div>
+  <section><h2>Boyutlar (mm)</h2>`;
+  for (const [k, label] of DESIGN_FIELDS) {
+    if (ref[k] == null || (k === 'kokL' && !ref.kokL)) continue;
+    const curve = k.startsWith('cej'), min = curve ? 0 : +(ref[k] * .7).toFixed(1), max = curve ? 5 : +(ref[k] * 1.3).toFixed(1);
+    h += row('d.' + k, `${label} <small>ref. ${num1(ref[k])}</small>`, cur[k], min, max, .1, num1(cur[k]));
+  }
+  h += '</section>';
+  if (t.morph.fam === 'posterior') {
+    h += '<section><h2>Tüberküller</h2>';
+    t.morph.cusps.forEach((c, i) => {
+      h += `<div class="cg">${esc(c.n)}</div>` + row(`c.${i}.h`, 'Yükseklik', c.h, .3, 1.2, .01, Math.round(c.h * 100) + '%') + row(`c.${i}.u`, 'MD konum', c.u, -1, 1, .01, c.u.toFixed(2).replace('.', ',')) + row(`c.${i}.w`, 'BL konum', c.w, -1.1, 1, .01, c.w.toFixed(2).replace('.', ','));
+    });
+    const fis = t.morph.fissure ?? 1;
+    h += row('fissure', 'Fissür derinliği', fis, 0, 2, .05, Math.round(fis * 100) + '%') + '</section>';
+  }
+  h += `<section><h2>Kontrol</h2><div id="designChecks"></div></section>
+  <section><h2>Tasarım dosyası</h2><div class="btns2"><button id="dReset"${ds ? '' : ' disabled'}>Bu dişi sıfırla</button><button id="dSave">JSON kaydet</button></div>
+   <input id="dLoad" type="file" accept=".json,application/json" aria-label="Tasarım JSON dosyası yükle" style="width:100%;margin-top:6px"></section>
+  <section><h2>STL dışa aktar (mm)</h2>
+   <select id="stlKind" aria-label="STL içeriği" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px">
+    <option value="tam">Tam diş (kuron + kök)</option><option value="kuron">Anatomik kuron</option><option value="mine">Mine kabuğu</option><option value="dentin">Dentin</option><option value="pulpa">Pulpa ve kanallar</option>
+   </select><button id="dStl" style="width:100%;margin-top:6px">STL indir</button><div id="stlReport"></div></section>`;
+  el.innerHTML = h + clinicalHtml(t);
+  bindClinical(t);
+  updateDesignChecks();
+  el.querySelectorAll('input[type=range][data-k]').forEach(i => {
+    i.addEventListener('input', () => {
+      const k = i.dataset.k, v = +i.value, o = document.getElementById('dv-' + k);
+      o.textContent = k.endsWith('.h') || k === 'fissure' ? Math.round(v * 100) + '%' : k.startsWith('c.') ? v.toFixed(2).replace('.', ',') : num1(v);
+    });
+    i.addEventListener('change', () => { setDesignValue(t.info.fdi, i.dataset.k, +i.value); applyDesign(t.info.fdi); });
+  });
+  $('dReset').onclick = () => { designs.delete(t.info.fdi); applyDesign(t.info.fdi).then(renderDesign); };
+  $('dSave').onclick = () => {
+    const out = { tur: 'dis-atlasi-tasarim', surum: 1, disler: Object.fromEntries([...designs].map(([f, x]) => [f, { d: x.d, cusps: x.cusps, fissure: x.fissure }])), preparasyon: Object.fromEntries(preps) };
+    download(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }), 'dis_tasarim.json');
+  };
+  $('dLoad').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { await importDesign(JSON.parse(await f.text())); renderDesign(); }
+    catch (err) { $('designChecks').innerHTML = `<div class="warn">${esc(err.message)}</div>`; }
+  };
+  $('dStl').onclick = () => exportStl($('stlKind').value);
+}
+function setDesignValue(fdi, key, v) {
+  const ds = designs.get(fdi) || { d: {}, cusps: [] }; designs.set(fdi, ds);
+  if (key.startsWith('d.')) ds.d[key.slice(2)] = v;
+  else if (key === 'fissure') ds.fissure = v;
+  else { const [, i, p] = key.split('.'); (ds.cusps[+i] ??= {})[p] = v; }
+}
+let designRev = 0;
+async function applyDesign(fdi) {
+  const t = byFdi.get(fdi); if (!t) return;
+  const old = geoKey(t.info), ds = designs.get(fdi);
+  clearClinical(); refresh();
+  if (ds) ds.rev = ++designRev;
+  const stamp = ds?.rev, status = $('status'); status.textContent = 'Model yeniden üretiliyor…';
+  const e = await requestLod(t.info, 'lo');
+  if (designs.get(fdi)?.rev !== stamp || byFdi.get(fdi) !== t) return;
+  t.d = effMeasure(t.info); t.morph = e.morph; t.tips = e.tips;
+  setLod(t, 'lo'); surfaceFor = undefined; buildSection(); renderInfo(); updateDesignChecks();
+  status.textContent = 'İzole görünüm · Esc ile çıkın';
+  if (old !== geoKey(t.info) && old.includes('|D')) {
+    const pv = geoCache.get(old); geoCache.delete(old);
+    for (const l of [pv?.lo, pv?.hi]) for (const set of [l?.plain, l?.mirrored]) if (set) Object.values(set).forEach(g => g.dispose());
+  }
+  if (state.sel === t) upgradeSelected();
+}
+function updateDesignChecks() {
+  const box = $('designChecks'), t = state.sel; if (!box || !t) return;
+  const ref = measure(t.info.code), d = effMeasure(t.info), msg = [];
+  if (d.MDs >= d.MD) msg.push('Servikal MD, kuron MD genişliğinden küçük olmalı.');
+  if (d.BLs >= d.BL) msg.push('Servikal BL, kuron BL genişliğinden küçük olmalı.');
+  if (d.kok / d.kuron < 1) msg.push('Kök/kuron oranı 1’in altında.');
+  for (const [k, label] of DESIGN_FIELDS) if (ref[k] && !k.startsWith('cej') && Math.abs(d[k] - ref[k]) / ref[k] > .15) msg.push(`${label} referanstan %15’ten fazla sapıyor.`);
+  const e = geoCache.get(geoKey(t.info))?.measured;
+  const stat = e ? `<table><tr><td>Üretilen MD / BL</td><td>${num1(e.MD)} / ${num1(e.BL)}</td></tr><tr><td>Üretilen kuron / kök</td><td>${num1(e.kuron)} / ${num1(e.kok)}</td></tr><tr><td>Kök/kuron oranı</td><td>${(d.kok / d.kuron).toFixed(2).replace('.', ',')}</td></tr></table>` : '';
+  box.innerHTML = stat + (msg.length ? `<div class="warn">${msg.map(esc).join('<br>')}</div>` : '<div class="okmsg">Oranlar referans aralığında.</div>');
+}
+async function importDesign(o) {
+  if (o?.tur !== 'dis-atlasi-tasarim' || typeof o.disler !== 'object') throw new Error('Geçerli bir tasarım dosyası değil.');
+  const next = new Map();
+  for (const [f, x] of Object.entries(o.disler)) {
+    const fdi = +f; if (!INFO.has(fdi)) throw new Error('Geçersiz diş: ' + f);
+    const ds = { d: {}, cusps: [], rev: ++designRev };
+    for (const [k] of DESIGN_FIELDS) if (x.d?.[k] != null) { const v = +x.d[k]; if (!Number.isFinite(v) || v < 0 || v > 40) throw new Error(`${f}: ${k} aralık dışı.`); ds.d[k] = v; }
+    (x.cusps || []).forEach((c, i) => { if (!c) return; const q = {}; for (const p of ['h', 'u', 'w']) if (c[p] != null) { const v = +c[p]; if (!Number.isFinite(v) || Math.abs(v) > 1.5) throw new Error(`${f}: tüberkül değeri aralık dışı.`); q[p] = v; } ds.cusps[i] = q; });
+    if (x.fissure != null) { const v = +x.fissure; if (!Number.isFinite(v) || v < 0 || v > 2) throw new Error(`${f}: fissür değeri aralık dışı.`); ds.fissure = v; }
+    next.set(fdi, ds);
+  }
+  const nextPrep = new Map();
+  for (const [f, x] of Object.entries(o.preparasyon || {})) {
+    const fdi = +f; if (!INFO.has(fdi)) throw new Error('Geçersiz diş: ' + f);
+    if (!Object.hasOwn(PREP_PRESETS, x.mat) || !['omuz', 'chamfer'].includes(x.finish)) throw new Error(`${f}: preparasyon türü geçersiz.`);
+    const q = { mat: x.mat, finish: x.finish };
+    for (const [k, , a, b] of PREP_FIELDS) { const v = +x[k]; if (!Number.isFinite(v) || v < a || v > b) throw new Error(`${f}: ${k} aralık dışı.`); q[k] = v; }
+    nextPrep.set(fdi, q);
+  }
+  preps.clear(); for (const [k, v] of nextPrep) preps.set(k, v);
+  designs.clear(); for (const [k, v] of next) designs.set(k, v);
+  await rebuildKeepSelection();
+}
+
+/* Ağ denetimi: 3B baskı için kenar başına tam iki üçgen gerekir */
+function meshReport(pos, idx) {
+  const V = pos.length / 3, edges = new Map(); let vol = 0;
+  const x = [1e9, -1e9], y = [1e9, -1e9], z = [1e9, -1e9];
+  for (let i = 0; i < pos.length; i += 3) { x[0] = Math.min(x[0], pos[i]); x[1] = Math.max(x[1], pos[i]); y[0] = Math.min(y[0], pos[i + 1]); y[1] = Math.max(y[1], pos[i + 1]); z[0] = Math.min(z[0], pos[i + 2]); z[1] = Math.max(z[1], pos[i + 2]); }
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) { const k = Math.min(p, q) * V + Math.max(p, q); edges.set(k, (edges.get(k) || 0) + 1); }
+    const A = a * 3, B = b * 3, C = c * 3;
+    vol += (pos[A] * (pos[B + 1] * pos[C + 2] - pos[B + 2] * pos[C + 1]) - pos[A + 1] * (pos[B] * pos[C + 2] - pos[B + 2] * pos[C]) + pos[A + 2] * (pos[B] * pos[C + 1] - pos[B + 1] * pos[C])) / 6;
+  }
+  let open = 0, nonManifold = 0; for (const n of edges.values()) { if (n === 1) open++; else if (n > 2) nonManifold++; }
+  return { tris: idx.length / 3, open, nonManifold, volume: Math.abs(vol), size: [x[1] - x[0], y[1] - y[0], z[1] - z[0]] };
+}
+function toBinaryStl(pos, idx, mirror) {
+  const n = idx.length / 3, buf = new ArrayBuffer(84 + n * 50), v = new DataView(buf), head = 'Dis Atlasi STL - birim mm - egitim amacli';
+  for (let i = 0; i < head.length; i++) v.setUint8(i, head.charCodeAt(i));
+  v.setUint32(80, n, true);
+  const P = i => [mirror ? -pos[i * 3] : pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  for (let t = 0, o = 84; t < n; t++, o += 50) {
+    const a = P(idx[t * 3]), b = P(idx[t * 3 + (mirror ? 2 : 1)]), c = P(idx[t * 3 + (mirror ? 1 : 2)]);
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    [nx, ny, nz, ...a, ...b, ...c].forEach((q, j) => v.setFloat32(o + j * 4, q, true));
+  }
+  return buf;
+}
+async function buildStl(t, kind) {
+  const e = await requestLod(t.info, 'lo');
+  const r = await runJob({ d: effMeasure(t.info), m: e.morph, primary: t.info.primary, lod: 'hi', fit: e.fit, exportKind: kind }, true);
+  return { report: meshReport(r.mesh.pos, r.mesh.idx), buffer: toBinaryStl(r.mesh.pos, r.mesh.idx, t.mSign < 0) };
+}
+async function exportStl(kind) {
+  const t = state.sel, box = $('stlReport'), btn = $('dStl'); if (!t) return;
+  btn.disabled = true; box.textContent = 'Yüksek çözünürlüklü ağ üretiliyor…';
+  try {
+    const { report: R, buffer } = await buildStl(t, kind);
+    download(new Blob([buffer], { type: 'model/stl' }), `dis_${t.info.fdi}_${kind}${designs.has(t.info.fdi) ? '_tasarim' : ''}.stl`);
+    const ok = !R.open && !R.nonManifold;
+    box.innerHTML = `<table><tr><td>Üçgen</td><td>${R.tris.toLocaleString('tr-TR')}</td></tr><tr><td>Hacim</td><td>${num1(R.volume)} mm³</td></tr><tr><td>Boyut X·Y·Z</td><td>${R.size.map(num1).join(' · ')}</td></tr><tr><td>Açık / çoklu kenar</td><td>${R.open} / ${R.nonManifold}</td></tr></table>` + (ok ? '<div class="okmsg">Ağ su geçirmez.</div>' : '<div class="warn">Ağda kusurlu kenar var. Baskıdan önce onarın.</div>');
+  } catch (err) { box.innerHTML = `<div class="warn">${esc(err.message)}</div>`; }
+  btn.disabled = false;
+}
+
+/* İki nokta arası ölçüm */
+const meas = { on: false, pts: [], group: null, label: null };
+function clearMeasure() {
+  meas.group?.removeFromParent(); meas.group?.traverse(o => o.geometry?.dispose());
+  meas.group = null; meas.pts = []; meas.label?.el.remove(); meas.label = null; invalidate();
+}
+function measureClick(ev) {
+  const t = state.sel; if (!t) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(clin.t === t && clin.prep ? [clin.prep] : [t.m.enamel, t.m.dentin], false).find(h => !state.section.on || sectionPlane.distanceToPoint(h.point) >= 0);
+  if (!hit) return;
+  if (meas.pts.length === 2) clearMeasure();
+  meas.pts.push(t.spin.worldToLocal(hit.point.clone()));
+  if (!meas.group) { meas.group = new THREE.Group(); t.spin.add(meas.group); }
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), measureDotMat); dot.position.copy(meas.pts.at(-1)); dot.renderOrder = 40; meas.group.add(dot);
+  if (meas.pts.length === 2) {
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(meas.pts), measureLineMat); line.renderOrder = 40; meas.group.add(line);
+    const mm = meas.pts[0].distanceTo(meas.pts[1]);
+    meas.label = { t, el: makeLabel('surf', num1(mm) + ' mm'), p: meas.pts[0].clone().lerp(meas.pts[1], .5), n: null, mm };
+  }
+  invalidate();
+}
+const measureDotMat = new THREE.MeshBasicMaterial({ color: 0x0b7285, depthTest: false, transparent: true });
+const measureLineMat = new THREE.LineBasicMaterial({ color: 0x0b7285, depthTest: false, transparent: true });
+$('btnMeasure').onclick = () => {
+  meas.on = !meas.on; $('btnMeasure').classList.toggle('on', meas.on); if (!meas.on) clearMeasure();
+  $('status').textContent = meas.on ? 'Ölçü: dişte iki nokta seçin' : 'İzole görünüm · Esc ile çıkın';
+};
+$('segRight').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; segSet('segRight', b.dataset.v);
+  $('info').hidden = b.dataset.v !== 'info'; $('design').hidden = b.dataset.v !== 'design';
+});
+
+/* =====================================================================
+   7c) KRON PREPARASYONU VE OKLÜZYON
+   Hazır değerler öğretim ve derleme kaynaklarındandır; kullanılan malzemenin güncel üretici talimatı esastır.
+   TOC 10–20°, okluzoservikal 4 mm (molar) / 3 mm (diğer), oran ≥0,4: Goodacre ve ark. 2001.
+   Marjin ≥120 µm / iç ≥200 µm geleneksel kabul eşikleri; 0–100 µm sanal temas aralığı yayınlarda sık kullanılır, tek standart yoktur.
+   ===================================================================== */
+const PREP_PRESETS = {
+  metal: { ad: 'Tam metal', occF: 1.5, occN: 1, axial: .5, margin: .5, finish: 'chamfer', gap: .04 },
+  mk: { ad: 'Metal-seramik', occF: 2, occN: 1.5, axial: 1.2, margin: 1.2, finish: 'omuz', gap: .06 },
+  ld: { ad: 'Lityum disilikat', occF: 1.5, occN: 1.5, axial: 1.5, margin: 1, finish: 'omuz', gap: .09 },
+  z3: { ad: 'Monolitik zirkonya 3Y', occF: 1, occN: 1, axial: .8, margin: .6, finish: 'chamfer', gap: .09 },
+  z4: { ad: 'Monolitik zirkonya 4Y', occF: 1.2, occN: 1, axial: 1, margin: .8, finish: 'chamfer', gap: .09 },
+  z5: { ad: 'Monolitik zirkonya 5Y', occF: 1.5, occN: 1.2, axial: 1.2, margin: 1, finish: 'chamfer', gap: .09 },
+};
+const PREP_FIELDS = [['occF', 'Okluzal redüksiyon, fonksiyonel', .3, 3, .1, 'mm'], ['occN', 'Okluzal redüksiyon, fonksiyonel olmayan', .3, 3, .1, 'mm'], ['axial', 'Aksiyal hedef kalınlık', .3, 2.5, .1, 'mm'], ['margin', 'Marjin genişliği', .2, 1.6, .05, 'mm'], ['taper', 'Toplam konverjans (TOC)', 4, 30, 1, '°'], ['level', 'Marjin konumu (CEJ’ye göre)', -1, 2.5, .1, 'mm'], ['gap', 'İç siman aralığı', .02, .2, .005, 'µm'], ['gapM', 'Marjin siman aralığı', .01, .12, .005, 'µm']];
+const preps = new Map();
+const prepFor = t => { let p = preps.get(t.info.fdi); if (!p) { const { ad, ...v } = PREP_PRESETS.ld; p = { mat: 'ld', ...v, taper: 14, level: .3, gapM: .04 }; preps.set(t.info.fdi, p); } return p; };
+const prepMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, envMapIntensity: .25 });
+const restMat = new THREE.MeshStandardMaterial({ color: 0xf5f1e6, roughness: .3, envMapIntensity: .35, transparent: true, opacity: .34, depthWrite: false });
+const occMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, envMapIntensity: .25 });
+const clin = { t: null, prep: null, rest: null, a: null, occ: null, occR: null, showRest: false, color: 'kalinlik', tok: 0 };
+function clinicalGeo(m, mirror) {
+  const c = new Float32Array(m.pos.length).fill(.85), g = toGeometry({ pos: m.pos, nor: m.nor, col: c, idx: m.idx });
+  if (!mirror) return g; const q = mirrorGeometry(g); g.dispose(); return q;
+}
+function dropClinical() {
+  restoreTooth(clin.t);
+  for (const k of ['prep', 'rest', 'occ']) { if (clin[k]) { clin[k].removeFromParent(); clin[k].geometry.dispose(); clin[k] = null; } }
+  clin.a = null; clin.occR = null; clin.t = null;
+}
+function clearClinical() { clin.tok++; dropClinical(); invalidate(); }
+function applyClinicalVisibility() {
+  const t = clin.t; if (!t || t !== state.sel) return;
+  const covered = clin.prep || clin.occ;
+  if (!covered) return;
+  t.m.enamel.visible = false; t.m.dentin.visible = false;
+  if (clin.prep) { clin.prep.visible = !clin.occ; clin.rest.visible = clin.showRest && !clin.occ; t.m.pulp.visible = state.xray || state.section.on || clin.color === 'pulpa'; }
+  if (clin.occ) { clin.occ.visible = true; t.m.pulp.visible = false; }
+}
+function restoreTooth(t) { if (!t) return; t.m.enamel.visible = true; t.m.dentin.visible = true; }
+const COL = { red: [.85, .13, .15], amber: [.96, .66, .12], green: [.2, .68, .38], blue: [.2, .5, .9], base: [.86, .8, .68], yellow: [.95, .87, .3] };
+function paintPrep() {
+  if (!clin.prep || !clin.a) return;
+  const a = clin.a, c = clin.prep.geometry.attributes.color;
+  for (let i = 0; i < c.count; i++) {
+    let k = COL.base;
+    if (a.th[i] >= 0) {
+      if (clin.color === 'pulpa') k = a.rdt[i] < .5 ? COL.red : a.rdt[i] < 1 ? COL.amber : a.rdt[i] < 2 ? COL.yellow : COL.green;
+      else { const r = a.th[i] / (a.tar[i] || 1); k = r < .85 ? COL.red : r < 1 ? COL.amber : a.th[i] > a.tar[i] + .9 ? COL.blue : COL.green; }
+    }
+    c.setXYZ(i, k[0], k[1], k[2]);
+  }
+  c.needsUpdate = true; invalidate();
+}
+const f2 = v => v == null ? '—' : (+v).toFixed(2).replace('.', ',');
+function prepChecks(t, p, a) {
+  const molar = t.morph.fam === 'posterior' && t.info.p >= 6, needOC = molar ? 4 : 3, R = [];
+  const add = (ok, label, val, need, soft) => R.push({ ok, label, val, need, soft });
+  add(a.tocMD >= 10 && a.tocMD <= 20, 'TOC mezio-distal', Math.round(a.tocMD) + '°', '10–20°');
+  add(a.tocBL >= 10 && a.tocBL <= 20, 'TOC bukko-lingual', Math.round(a.tocBL) + '°', '10–20°');
+  add(a.oc >= needOC - .005, 'Okluzoservikal yükseklik', f2(a.oc) + ' mm', `≥${needOC} mm`);
+  add(a.ocFl >= .4, 'OC / FL oranı', f2(a.ocFl), '≥0,40');
+  if (a.occP5 != null) add(a.occP5 >= Math.min(p.occN, p.occF) * .95, 'Okluzal kalınlık (5. yüzdelik)', f2(a.occP5) + ' mm', `≥${f2(Math.min(p.occN, p.occF))} mm`);
+  for (const [k, l] of [['B', 'Bukkal'], ['L', 'Lingual'], ['M', 'Mezial'], ['D', 'Distal']]) if (a.axial[k] != null) add(a.axial[k] >= p.axial * .95, `${l} aksiyal kalınlık`, f2(a.axial[k]) + ' mm', `≥${f2(p.axial)} mm`);
+  add(a.undercut < .005, 'Andırkat', '%' + (a.undercut * 100).toFixed(1).replace('.', ','), '%0');
+  if (a.rdtMin != null) add(a.rdtMin >= .5, 'Pulpaya en yakın dentin', f2(a.rdtMin) + ' mm', '≥0,50 mm');
+  if (a.gap != null) add(Math.abs(a.gap - p.gap) <= .03, 'Ölçülen iç siman aralığı', Math.round(a.gap * 1000) + ' µm', `${Math.round(p.gap * 1000)} µm`);
+  add(p.gapM <= .12, 'Marjin aralığı ayarı', Math.round(p.gapM * 1000) + ' µm', '≤120 µm');
+  return R;
+}
+function renderPrepResult() {
+  const box = $('prepResult'), t = state.sel; if (!box || !t) return;
+  if (!clin.a || clin.t !== t) { box.innerHTML = ''; return; }
+  const list = prepChecks(t, prepFor(t), clin.a), bad = list.filter(c => !c.ok).length;
+  box.innerHTML = `<table>${list.map(c => `<tr><td>${c.ok ? '✓' : '✕'} ${esc(c.label)}</td><td><b style="color:${c.ok ? '#14663a' : '#b42318'}">${esc(c.val)}</b> <small>${esc(c.need)}</small></td></tr>`).join('')}</table>` +
+    (bad ? `<div class="warn">${bad} ölçüt hedef dışında. Değerleri değiştirip yeniden üretin.</div>` : '<div class="okmsg">Tüm geometrik ölçütler hedef aralıkta.</div>') +
+    (clin.a.rdtMin != null && clin.a.rdtMin < 2 ? '<div class="warn">Kalan dentin 2 mm altına iniyor. Kaynaklar 0,5 mm ile 2 mm arasında farklı eşikler bildiriyor; canlı dişte dikkat gerekir.</div>' : '') +
+    (t.info.primary ? '<div class="warn">Süt dişinde bu değerler geçerli değildir. Hazır ayarlar kalıcı dişler içindir.</div>' : '');
+}
+function clinicalHtml(t) {
+  const p = prepFor(t), on = clin.t === t && clin.prep;
+  const rows = PREP_FIELDS.map(([k, l, a, b, s, u]) => `<label class="dr"><span>${l}</span><b id="pv-${k}">${prepText(k, p[k], u)}</b><input type="range" data-p="${k}" min="${a}" max="${b}" step="${s}" value="${p[k]}" aria-label="${l}"></label>`).join('');
+  return `<section><h2>Kron preparasyonu</h2>
+   <label class="dr"><span>Restorasyon malzemesi</span></label><select id="prepMat" aria-label="Restorasyon malzemesi" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px">${Object.entries(PREP_PRESETS).map(([k, v]) => `<option value="${k}"${k === p.mat ? ' selected' : ''}>${v.ad}</option>`).join('')}</select>
+   <label class="dr"><span>Bitim hattı</span></label><select id="prepFin" aria-label="Bitim hattı" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px"><option value="chamfer"${p.finish === 'chamfer' ? ' selected' : ''}>Chamfer</option><option value="omuz"${p.finish === 'omuz' ? ' selected' : ''}>Yuvarlatılmış omuz</option></select>
+   ${rows}
+   <div class="btns2" style="margin-top:7px"><button id="prepRun">${on ? 'Yeniden üret' : 'Preparasyonu üret'}</button><button id="prepOff"${on ? '' : ' disabled'}>Doğal dişe dön</button></div>
+   <label style="display:flex;gap:6px;margin-top:6px;font-size:12.5px"><input type="checkbox" id="prepRest"${clin.showRest ? ' checked' : ''}> Restorasyonu göster</label>
+   <select id="prepColor" aria-label="Renk haritası" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;margin-top:4px"><option value="kalinlik"${clin.color === 'kalinlik' ? ' selected' : ''}>Harita: redüksiyon kalınlığı</option><option value="pulpa"${clin.color === 'pulpa' ? ' selected' : ''}>Harita: pulpaya kalan dentin</option></select>
+   <div id="prepLegend" style="font-size:11.5px;margin-top:4px"></div><div id="prepResult"></div>
+   <div class="btns2" style="margin-top:6px"><button id="stlDie">Güdük STL</button><button id="stlRest">Restorasyon STL</button></div><div id="prepStl"></div></section>
+   <section><h2>Oklüzyon analizi</h2><button id="occRun" style="width:100%">Karşıt dişlerle analiz et</button><button id="occOff" style="width:100%;margin-top:5px" disabled>Haritayı kapat</button>
+   <div style="font-size:11.5px;margin-top:5px"><span style="color:#d92126">■</span> Girişim <span style="color:#33ad61">■</span> Temas 0–100 µm <span style="color:#d9c21f">■</span> Yakın 100–300 µm</div><div id="occResult"></div>
+   <div class="warn">Karşıt arklar idealize Sınıf I dizilimidir. Sonuç hastanın kapanışını göstermez, çiğneme hareketlerini içermez.</div></section>`;
+}
+const prepText = (k, v, u) => u === 'µm' ? Math.round(v * 1000) + ' µm' : u === '°' ? v + '°' : (k === 'level' && v > 0 ? '+' : '') + (+v).toFixed(k === 'margin' ? 2 : 1).replace('.', ',') + ' mm';
+function legend() {
+  const b = $('prepLegend'); if (!b) return;
+  b.innerHTML = clin.color === 'pulpa' ? '<span style="color:#d92126">■</span> &lt;0,5 <span style="color:#f5a81f">■</span> 0,5–1 <span style="color:#d9c21f">■</span> 1–2 <span style="color:#33ad61">■</span> ≥2 mm' : '<span style="color:#d92126">■</span> Yetersiz <span style="color:#f5a81f">■</span> Sınırda <span style="color:#33ad61">■</span> Uygun <span style="color:#3380e6">■</span> Fazla redüksiyon';
+}
+function bindClinical(t) {
+  const p = prepFor(t), rerun = () => { if (clin.t === t && clin.prep) buildPrep(t); };
+  document.querySelectorAll('#design input[data-p]').forEach(i => {
+    const f = PREP_FIELDS.find(x => x[0] === i.dataset.p);
+    i.addEventListener('input', () => { $('pv-' + f[0]).textContent = prepText(f[0], +i.value, f[5]); });
+    i.addEventListener('change', () => { p[f[0]] = +i.value; rerun(); });
+  });
+  $('prepMat').onchange = e => { const { ad, ...v } = PREP_PRESETS[e.target.value]; Object.assign(p, v, { mat: e.target.value }); renderDesign(); rerun(); };
+  $('prepFin').onchange = e => { p.finish = e.target.value; rerun(); };
+  $('prepRun').onclick = () => buildPrep(t);
+  $('prepOff').onclick = () => { clearClinical(); restoreTooth(t); refresh(); buildSection(); renderDesign(); };
+  $('prepRest').onchange = e => { clin.showRest = e.target.checked; refresh(); buildSection(); };
+  $('prepColor').onchange = e => { clin.color = e.target.value; legend(); paintPrep(); refresh(); };
+  $('stlDie').onclick = () => exportPrepStl(t, 'die');
+  $('stlRest').onclick = () => exportPrepStl(t, 'rest');
+  $('occRun').onclick = () => runOcclusion(t);
+  $('occOff').onclick = () => closeOcclusion(t);
+  legend(); renderPrepResult();
+  if (clin.occR && clin.t === t) renderOcc();
+}
+const prepPayload = async (t, mode) => { const e = await requestLod(t.info, 'lo'); return { prep: { ...prepFor(t) }, mode, d: effMeasure(t.info), m: e.morph, primary: t.info.primary, fit: e.fit, upper: t.info.upper }; };
+async function buildPrep(t) {
+  if (overrides.has(t.info.fdi)) { $('prepResult').innerHTML = '<div class="warn">Yüklenmiş gerçek modelde preparasyon üretilemez.</div>'; return; }
+  const tok = ++clin.tok, btn = $('prepRun'); if (btn) { btn.disabled = true; btn.textContent = 'Üretiliyor…'; }
+  $('status').textContent = 'Preparasyon üretiliyor…';
+  try {
+    const r = await runJob(await prepPayload(t, 'view'), true);
+    if (tok !== clin.tok || state.sel !== t) return;
+    dropClinical();
+    const mirror = t.mSign < 0;
+    clin.t = t; clin.a = r.a;
+    clin.prep = new THREE.Mesh(clinicalGeo(r.prepMesh, mirror), prepMat); clin.prep.renderOrder = 3;
+    clin.rest = new THREE.Mesh(clinicalGeo(r.restMesh, mirror), restMat); clin.rest.renderOrder = 8;
+    t.spin.add(clin.prep, clin.rest);
+    paintPrep(); refresh(); buildSection(); renderDesign();
+    $('status').textContent = 'Preparasyon görünümü';
+  } catch (err) { console.error(err); const b = $('prepResult'); if (b) b.innerHTML = `<div class="warn">${esc(err.message)}</div>`; }
+  finally { const b = $('prepRun'); if (b) { b.disabled = false; b.textContent = clin.prep ? 'Yeniden üret' : 'Preparasyonu üret'; } }
+}
+async function buildClinicalStl(t, mode) {
+  const r = await runJob(await prepPayload(t, mode), true);
+  return { report: meshReport(r.mesh.pos, r.mesh.idx), buffer: toBinaryStl(r.mesh.pos, r.mesh.idx, t.mSign < 0) };
+}
+async function exportPrepStl(t, mode) {
+  const box = $('prepStl'); box.textContent = 'Yüksek çözünürlüklü ağ üretiliyor…';
+  try {
+    const { report: R, buffer } = await buildClinicalStl(t, mode), ok = !R.open && !R.nonManifold;
+    download(new Blob([buffer], { type: 'model/stl' }), `dis_${t.info.fdi}_${mode === 'die' ? 'guduk' : 'restorasyon'}_${prepFor(t).mat}.stl`);
+    box.innerHTML = `<table><tr><td>Üçgen</td><td>${R.tris.toLocaleString('tr-TR')}</td></tr><tr><td>Hacim</td><td>${num1(R.volume)} mm³</td></tr><tr><td>Açık / çoklu kenar</td><td>${R.open} / ${R.nonManifold}</td></tr></table>` + (ok ? '<div class="okmsg">Ağ su geçirmez.</div>' : '<div class="warn">Ağda kusurlu kenar var. Baskıdan önce onarın.</div>');
+  } catch (err) { box.innerHTML = `<div class="warn">${esc(err.message)}</div>`; }
+}
+function closedWorld(g, t, mask) {             // Çene kapalı konumda dünya koordinatı (açıklık kaydırıcısından bağımsız)
+  const m = new THREE.Matrix4().compose(t.root.position, t.root.quaternion, new THREE.Vector3(1, 1, 1)), P = g.attributes.position, N = g.attributes.normal, pos = new Float32Array(P.count * 3), nor = new Float32Array(P.count * 3), v = new THREE.Vector3(), M3 = new Uint8Array(P.count);
+  for (let i = 0; i < P.count; i++) {
+    M3[i] = mask(P.getY(i)) ? 1 : 0;
+    v.fromBufferAttribute(P, i).applyMatrix4(m); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
+    v.fromBufferAttribute(N, i).transformDirection(m); nor[i * 3] = v.x; nor[i * 3 + 1] = v.y; nor[i * 3 + 2] = v.z;
+  }
+  return { pos, nor, mask: M3 };
+}
+const mergeWorld = list => {
+  const n = list.reduce((s, x) => s + x.pos.length, 0), pos = new Float32Array(n), nor = new Float32Array(n); let o = 0;
+  for (const x of list) { pos.set(x.pos, o); nor.set(x.nor, o); o += x.pos.length; }
+  return { pos, nor };
+};
+const onlyMasked = w => { const c = w.mask.reduce((s, q) => s + q, 0), pos = new Float32Array(c * 3), nor = new Float32Array(c * 3); let o = 0; for (let i = 0; i < w.mask.length; i++) if (w.mask[i]) { for (let k = 0; k < 3; k++) { pos[o * 3 + k] = w.pos[i * 3 + k]; nor[o * 3 + k] = w.nor[i * 3 + k]; } o++; } return { pos, nor }; };
+async function runOcclusion(t) {
+  if (overrides.has(t.info.fdi)) { $('occResult').innerHTML = '<div class="warn">Yüklenmiş gerçek modelde analiz yapılamaz.</div>'; return; }
+  const tok = ++clin.tok, btn = $('occRun'), box = $('occResult'); btn.disabled = true; btn.textContent = 'Analiz ediliyor…'; $('status').textContent = 'Oklüzyon hesaplanıyor…';
+  try {
+    await requestLod(t.info, 'hi');
+    const c = t.root.position, opp = teeth.filter(q => q.info.upper !== t.info.upper && (q.info.p !== 8 || state.third) && Math.hypot(q.root.position.x - c.x, q.root.position.z - c.z) < 15);
+    await Promise.all(opp.map(q => requestLod(q.info, 'hi')));
+    const g = layersFor(t.info, t.mSign < 0, 'hi').enamel, A = closedWorld(g, t, y => y > t.d.kuron * .3); A.idx = g.index.array.slice();
+    const B = mergeWorld(opp.map(q => closedWorld(layersFor(q.info, q.mSign < 0, 'hi').enamel, q, () => true)));
+    let extra = null;
+    if (clin.t === t && clin.prep) { const w = closedWorld(clin.prep.geometry, t, y => y > t.d.kuron * .3), th = clin.a.th; for (let i = 0; i < w.mask.length; i++) if (th[i] < 0) w.mask[i] = 0; extra = w; }
+    const r = await runJob({ occlusion: true, A, B, extra }, true);
+    if (tok !== clin.tok || state.sel !== t) return;
+    clin.occ?.removeFromParent(); clin.occ?.geometry.dispose();
+    const og = g.clone(), col = og.attributes.color;
+    for (let i = 0; i < col.count; i++) {
+      const d = r.D[i]; if (d >= .3) continue;
+      const k = d < 0 ? COL.red : d <= .1 ? COL.green : COL.yellow; col.setXYZ(i, k[0], k[1], k[2]);
+    }
+    if (!clin.t) clin.t = t;
+    clin.occ = new THREE.Mesh(og, occMat); clin.occ.renderOrder = 3; t.spin.add(clin.occ); clin.occR = r;
+    renderOcc(); refresh(); $('status').textContent = 'Oklüzyon haritası';
+  } catch (err) { console.error(err); box.innerHTML = `<div class="warn">${esc(err.message)}</div>`; }
+  finally { const b = $('occRun'); if (b) { b.disabled = false; b.textContent = 'Karşıt dişlerle analiz et'; } }
+}
+function closeOcclusion(t) {
+  clin.occ?.removeFromParent(); clin.occ?.geometry.dispose(); clin.occ = null; clin.occR = null;
+  if (!clin.prep) { clin.t = null; restoreTooth(t); }
+  $('occResult').innerHTML = ''; $('occOff').disabled = true; refresh();
+}
+function renderOcc() {
+  const box = $('occResult'), r = clin.occR; if (!box || !r) return;
+  $('occOff').disabled = false;
+  const inter = r.minD < 0 ? Math.round(-r.minD * 1000) : 0, p = state.sel ? preps.get(state.sel.info.fdi) : null;
+  let h = `<table><tr><td>Temas bölgesi</td><td>${r.contacts}</td></tr><tr><td>Temas alanı (≤100 µm)</td><td>${num1(r.contactArea)} mm²</td></tr><tr><td>Girişim alanı</td><td>${num1(r.interArea)} mm²</td></tr><tr><td>En yüksek girişim</td><td>${inter} µm</td></tr>`;
+  if (r.clearance != null) h += `<tr><td>Güdük–karşıt açıklığı</td><td>${f2(r.clearance)} mm</td></tr>`;
+  h += '</table>';
+  if (inter > 30) h += `<div class="warn">Bu diş kapanışta yaklaşık ${inter} µm erken temas yapıyor.</div>`;
+  else if (!r.contacts) h += '<div class="warn">Karşıt dişle temas yok.</div>';
+  else h += '<div class="okmsg">Belirgin girişim yok.</div>';
+  if (r.clearance != null && p && r.clearance < Math.min(p.occF, p.occN)) h += '<div class="warn">Güdük ile karşıt diş arası seçilen malzeme kalınlığından az.</div>';
+  box.innerHTML = h;
+}
+
+/* =====================================================================
+   7d) KAMERA — incelemede serbest döndürme, kaydırma, yakınlaştırma
+   ===================================================================== */
+const setDragMode = pan => {
+  controls.mouseButtons.LEFT = pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  controls.touches.ONE = pan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+  $('camPan').classList.toggle('on', pan); $('camRotate').classList.toggle('on', !pan);
+};
+const zoomBy = k => { tween = null; const o = camera.position.clone().sub(controls.target), l = clamp(o.length() * k, controls.minDistance, controls.maxDistance); camera.position.copy(controls.target).add(o.setLength(l)); controls.update(); invalidate(); };
+const orbitBy = (dx, dy) => { tween = null; const o = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(o); s.theta += dx; s.phi = clamp(s.phi + dy, .03, Math.PI - .03); camera.position.copy(controls.target).add(o.setFromSpherical(s)); controls.update(); invalidate(); };
+controls.addEventListener('start', () => { tween = null; });
+$('camRotate').onclick = () => setDragMode(false);
+$('camPan').onclick = () => setDragMode(true);
+$('camIn').onclick = () => zoomBy(.8);
+$('camOut').onclick = () => zoomBy(1.25);
+$('camFit').onclick = () => { if (state.sel) setToothView('buc'); else flyTo(HOME.pos, HOME.target); };
+$('camOthers').onclick = () => { state.showOthers = !state.showOthers; $('camOthers').textContent = state.showOthers ? 'Komşuları gizle' : 'Komşuları göster'; refresh(); };
+$('camTools').onclick = () => { const c = $('tools').classList.toggle('collapsed'); $('camTools').textContent = c ? 'Araçları göster' : 'Araçları gizle'; };
+renderer.domElement.addEventListener('dblclick', e => {           // Çift tık: tıklanan nokta yeni dönme merkezi olur
+  const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
+  const list = state.sel ? [clin.occ || clin.prep || state.sel.m.enamel, state.sel.m.dentin].filter(Boolean) : teeth.flatMap(q => [q.m.enamel]);
+  const hit = ray.intersectObjects(list, false)[0]; if (!hit) return;
+  flyTo(camera.position.clone().add(hit.point.clone().sub(controls.target)), hit.point, 260);
+});
+addEventListener('keydown', e => {
+  if (!state.sel || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+  const a = { ArrowLeft: [-.09, 0], ArrowRight: [.09, 0], ArrowUp: [0, -.09], ArrowDown: [0, .09] }[e.key];
+  if (a) { orbitBy(a[0], a[1]); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoomBy(.88); else if (e.key === '-') zoomBy(1.14);
+});
+
+/* =====================================================================
+   7e) DİL — Türkçe, İngilizce, Latince
+   Latince modu yalnızca anatomik terimleri çevirir (Terminologia Anatomica temelli); açıklama cümleleri Türkçe kalır.
+   ===================================================================== */
+const I18N_EN = {
+  '3D Ağız ve Diş Atlası': '3D Oral and Dental Atlas', 'Kontrolleri aç': 'Open controls', 'Kontroller': 'Controls', 'Bilgi panelini aç': 'Open info panel', 'Bilgi': 'Info', 'Tasarım': 'Design', 'Diş bilgisi ve tasarım': 'Tooth info and design',
+  'Diş ara': 'Find tooth', '36, üst kanin, alt sol molar…': '36, upper canine, lower left molar…', 'Diş numarası veya adıyla ara': 'Search by tooth number or name', 'Sonuç yok': 'No results', 'Dentisyon': 'Dentition', 'Kalıcı (32)': 'Permanent (32)', 'Süt dişleri (20)': 'Primary (20)', 'Numaralandırma': 'Numbering', 'Diş şeması': 'Dental chart', 'Görünüm': 'View',
+  'Maksilla': 'Maxilla', 'Mandibula': 'Mandible', 'Dişeti opaklığı': 'Gingiva opacity', 'Dişeti': 'Gingiva', '3. molarlar': '3rd molars', 'Kadran rengi': 'Quadrant colors', 'Numaralar': 'Numbers', 'Röntgen modu': 'X-ray mode', 'Yüzey etiketi': 'Surface labels', 'Çene açıklığı': 'Jaw opening', 'Oklüzyon': 'Occlusion', 'Anatomik varyasyonlar': 'Anatomic variations', 'Carabelli tüberkülü (üst 1. molar)': 'Cusp of Carabelli (upper 1st molar)', 'MB2 kanalı (üst molarlar)': 'MB2 canal (upper molars)', 'Radix entomolaris (alt 1. molar)': 'Radix entomolaris (lower 1st molar)', 'Dışa aktar': 'Export', 'Görünümü PNG olarak indir': 'Download view as PNG',
+  'İncelemek için bir dişe tıklayın': 'Click a tooth to inspect', 'İzole görünüm · Sürükle: döndür · Tekerlek: yakınlaştır · Sağ tuş: kaydır': 'Isolated · Drag: rotate · Wheel: zoom · Right button: pan', 'İzole görünüm · Esc ile çıkın': 'Isolated view · Esc to exit', 'Modeller hazırlanıyor…': 'Preparing models…', 'Model hazırlanıyor…': 'Preparing model…', 'Model yeniden üretiliyor…': 'Regenerating model…', 'Diş inceleme araçları': 'Tooth inspection tools', 'Hazır görünüm': 'Preset view', 'Okluzal': 'Occlusal', 'İnsizal': 'Incisal', 'Bukkal': 'Buccal', 'Palatinal': 'Palatal', 'Mezial': 'Mesial', 'Kesit konumu': 'Section position', 'Kesit': 'Section', 'Kapalı': 'Off', 'Eksende döndür': 'Rotate on axis', 'Dişi kendi ekseninde döndür': 'Rotate tooth on its axis', 'Ölçü al': 'Measure', 'Otomatik': 'Auto', 'İzoleden çık': 'Exit isolation', 'Ölçü: dişte iki nokta seçin': 'Measure: pick two points on the tooth',
+  'Kamera kontrolleri': 'Camera controls', 'Döndür': 'Rotate', 'Kaydır': 'Pan', 'Yakınlaştır': 'Zoom in', 'Uzaklaştır': 'Zoom out', 'Ortala': 'Center', 'Komşuları göster': 'Show neighbors', 'Komşuları gizle': 'Hide neighbors', 'Araçları gizle': 'Hide tools', 'Araçları göster': 'Show tools', 'Dil': 'Language',
+  'Diş seçilmedi.': 'No tooth selected.', 'Modelden veya şemadan bir diş seçin ya da numarasıyla arayın.': 'Pick a tooth on the model or chart, or search by number.', 'Tasarlamak için bir diş seçin.': 'Select a tooth to design.', 'Bu atlas eğitim amaçlı prosedürel bir modeldir. Klinik karar için kullanılmamalıdır. Her dişin doğrulama durumu ve kaynakları bilgi panelindedir.': 'This atlas is a procedural teaching model and must not be used for clinical decisions. Each tooth’s verification status and sources are in the info panel.',
+  'Kök ve kanal': 'Root and canal', 'Kök sayısı (modeldeki)': 'Roots (in model)', 'tek kök': 'single root', 'Olası kanal sayısı': 'Possible canals', 'Sık varyasyonlar': 'Common variations', 'Ortalama ölçüler (mm)': 'Mean dimensions (mm)', 'Kuron uzunluğu': 'Crown length', 'Kök uzunluğu': 'Root length', 'MD genişlik (kuron / serviks)': 'MD width (crown / cervix)', 'BL genişlik (kuron / serviks)': 'BL width (crown / cervix)', 'CEJ eğriliği (M / D)': 'CEJ curvature (M / D)', 'Gelişim': 'Development', 'Sürme yaşı': 'Eruption age', 'Kök gelişiminin tamamlanması': 'Root completion', 'yaş': 'yrs', 'ay': 'mo', 'Klinik notlar': 'Clinical notes', 'Kontakt noktaları': 'Contact points', 'CEJ eğriliği': 'CEJ curvature', 'Endodontik giriş kavitesi': 'Endodontic access cavity', 'Gerçek model': 'Real model', 'Bu diş için GLB veya STL modeli yükle': 'Load a GLB or STL model for this tooth', 'Yüklü:': 'Loaded:', 'Prosedürele dön': 'Back to procedural', 'Kaynaklar': 'Sources', 'Ölçüler Wheeler\'ı kaynak gösteren ikincil yayınlarla karşılaştırıldı. Basılı kitapla son kontrol önerilir.': 'Dimensions were compared with secondary publications citing Wheeler. A final check against the printed textbook is recommended.',
+  'Kaynakla eşleşti': 'Matched source', 'Kısmen doğrulandı': 'Partly verified', 'Kaynaklar çelişiyor': 'Sources conflict', 'Doğrulanmadı': 'Not verified',
+  'Boyutlar kaynağı belirtilmemiş ikincil bir tabloyla eşleşti. CEJ eğriliği doğrulanamadı.': 'Dimensions matched an uncredited secondary table. CEJ curvature could not be verified.', 'Kuron boyu kaynaklarda 9,0 ve 9,5 mm olarak geçiyor. Basılı Wheeler baskınızla kontrol edin.': 'Sources list crown length as 9.0 and 9.5 mm. Check your printed Wheeler edition.', 'Kuron ve kök boyu eşleşti. MD, BL, CEJ ve kök tamamlanma yaşı kaynakta bulunamadı.': 'Crown and root length matched. MD, BL, CEJ and root completion age were not found.', 'Kuron, kök, MD ve BL eşleşti. CEJ eğriliği kaynakta bulunamadı.': 'Crown, root, MD and BL matched. CEJ curvature was not found.',
+  'Medical Sutras: Wheeler’dan diş bazında ölçü özetleri': 'Medical Sutras: per-tooth summaries from Wheeler', 'Kalıcı diş ölçüleri (ikincil kaynak)': 'Permanent tooth dimensions (secondary source)', 'Sürme ve kök tamamlanma yaşları': 'Eruption and root completion ages', 'Süt dişi ölçü tablosu (ders sunumu)': 'Primary tooth table (lecture slides)', 'Süt dişi ölçüleri (kaynağı belirtilmemiş)': 'Primary tooth dimensions (uncredited)', 'Alt kesici kanalları': 'Lower incisor canals', 'Asya kesici ve kanin kanal meta-analizi': 'Asian incisor and canine canal meta-analysis', 'C-şekilli kanal CBCT meta-analizi (IEJ)': 'C-shaped canal CBCT meta-analysis (IEJ)', 'C-şekilli kanal': 'C-shaped canal', 'MB2 CBCT meta-analizi (Martins ve ark. özeti)': 'MB2 CBCT meta-analysis (Martins et al. abstract)', 'Premolar CBCT meta-analizi (BMC Oral Health 2024)': 'Premolar CBCT meta-analysis (BMC Oral Health 2024)', 'Premolar kök ve kanalları': 'Premolar roots and canals', 'Radix entomolaris meta-analizi (Aung 2022)': 'Radix entomolaris meta-analysis (Aung 2022)', 'Radix entomolaris, 15 ülke (J Endod 2023)': 'Radix entomolaris, 15 countries (J Endod 2023)',
+  'Meziobukkal': 'Mesiobuccal', 'Distobukkal': 'Distobuccal', 'Meziopalatinal': 'Mesiopalatal', 'Distopalatinal': 'Distopalatal', 'Meziolingual': 'Mesiolingual', 'Tüberkül tepesi': 'Cusp tip', 'Kesici kenar · mamelonlar': 'Incisal edge · mamelons', 'Kesici kenar': 'Incisal edge', 'Kök': 'Root', 'Ana kanal': 'Main canal',
+  'Eğitim ve mum modelaj içindir. Hastaya uygulanacak restorasyon için onaylı CAD/CAM ve klinik değerlendirme gerekir.': 'For education and wax-up only. Patient restorations require certified CAD/CAM and clinical assessment.', 'Boyutlar (mm)': 'Dimensions (mm)', 'Kuron boyu': 'Crown length', 'Kök boyu': 'Root length', 'Palatinal kök boyu': 'Palatal root length', 'MD genişlik': 'MD width', 'MD serviks': 'MD cervix', 'BL genişlik': 'BL width', 'BL serviks': 'BL cervix', 'CEJ eğriliği M': 'CEJ curvature M', 'CEJ eğriliği D': 'CEJ curvature D', 'ref.': 'ref.', 'Tüberküller': 'Cusps', 'Yükseklik': 'Height', 'MD konum': 'MD position', 'BL konum': 'BL position', 'Fissür derinliği': 'Fissure depth', 'Kontrol': 'Checks', 'Tasarım dosyası': 'Design file', 'Bu dişi sıfırla': 'Reset this tooth', 'JSON kaydet': 'Save JSON', 'Tasarım JSON dosyası yükle': 'Load design JSON', 'STL dışa aktar (mm)': 'Export STL (mm)', 'STL içeriği': 'STL content', 'Tam diş (kuron + kök)': 'Whole tooth (crown + root)', 'Anatomik kuron': 'Anatomic crown', 'Mine kabuğu': 'Enamel shell', 'Pulpa ve kanallar': 'Pulp and canals', 'STL indir': 'Download STL', 'Üretilen MD / BL': 'Generated MD / BL', 'Üretilen kuron / kök': 'Generated crown / root', 'Kök/kuron oranı': 'Root/crown ratio', 'Oranlar referans aralığında.': 'Ratios are within reference range.', 'Yüksek çözünürlüklü ağ üretiliyor…': 'Generating high-resolution mesh…', 'Üçgen': 'Triangles', 'Hacim': 'Volume', 'Boyut X·Y·Z': 'Size X·Y·Z', 'Açık / çoklu kenar': 'Open / non-manifold edges', 'Ağ su geçirmez.': 'Mesh is watertight.', 'Ağda kusurlu kenar var. Baskıdan önce onarın.': 'Mesh has defective edges. Repair before printing.',
+  'Kron preparasyonu': 'Crown preparation', 'Restorasyon malzemesi': 'Restoration material', 'Bitim hattı': 'Finish line', 'Yuvarlatılmış omuz': 'Rounded shoulder', 'Tam metal': 'Full metal', 'Metal-seramik': 'Metal-ceramic', 'Lityum disilikat': 'Lithium disilicate', 'Monolitik zirkonya': 'Monolithic zirconia', 'Okluzal redüksiyon, fonksiyonel olmayan': 'Occlusal reduction, non-functional', 'Okluzal redüksiyon, fonksiyonel': 'Occlusal reduction, functional', 'Aksiyal hedef kalınlık': 'Axial target thickness', 'Marjin genişliği': 'Margin width', 'Toplam konverjans (TOC)': 'Total occlusal convergence (TOC)', 'Marjin konumu (CEJ’ye göre)': 'Margin level (relative to CEJ)', 'İç siman aralığı': 'Internal cement gap', 'Marjin siman aralığı': 'Marginal cement gap', 'Preparasyonu üret': 'Generate preparation', 'Yeniden üret': 'Regenerate', 'Üretiliyor…': 'Generating…', 'Doğal dişe dön': 'Back to natural tooth', 'Restorasyonu göster': 'Show restoration', 'Renk haritası': 'Color map', 'Harita: redüksiyon kalınlığı': 'Map: reduction thickness', 'Harita: pulpaya kalan dentin': 'Map: remaining dentin to pulp', 'Yetersiz': 'Insufficient', 'Sınırda': 'Borderline', 'Uygun': 'Adequate', 'Fazla redüksiyon': 'Over-reduction', 'Güdük STL': 'Die STL', 'Restorasyon STL': 'Restoration STL', 'Preparasyon üretiliyor…': 'Generating preparation…', 'Preparasyon görünümü': 'Preparation view',
+  'TOC mezio-distal': 'TOC mesiodistal', 'TOC bukko-lingual': 'TOC buccolingual', 'Okluzoservikal yükseklik': 'Occlusocervical height', 'OC / FL oranı': 'OC / FL ratio', 'Okluzal kalınlık (5. yüzdelik)': 'Occlusal thickness (5th percentile)', 'aksiyal kalınlık': 'axial thickness', 'Andırkat': 'Undercut', 'Pulpaya en yakın dentin': 'Minimum dentin to pulp', 'Ölçülen iç siman aralığı': 'Measured internal cement gap', 'Marjin aralığı ayarı': 'Marginal gap setting', 'ölçüt hedef dışında. Değerleri değiştirip yeniden üretin.': 'criteria off target. Change the values and regenerate.', 'Tüm geometrik ölçütler hedef aralıkta.': 'All geometric criteria are on target.', 'Kalan dentin 2 mm altına iniyor. Kaynaklar 0,5 mm ile 2 mm arasında farklı eşikler bildiriyor; canlı dişte dikkat gerekir.': 'Remaining dentin falls below 2 mm. Sources report thresholds from 0.5 to 2 mm, so caution is needed on a vital tooth.', 'Süt dişinde bu değerler geçerli değildir. Hazır ayarlar kalıcı dişler içindir.': 'These values do not apply to primary teeth. Presets are for permanent teeth.',
+  'Oklüzyon analizi': 'Occlusion analysis', 'Karşıt dişlerle analiz et': 'Analyze against opposing teeth', 'Analiz ediliyor…': 'Analyzing…', 'Oklüzyon hesaplanıyor…': 'Computing occlusion…', 'Oklüzyon haritası': 'Occlusion map', 'Haritayı kapat': 'Close map', 'Girişim': 'Interference', 'Temas 0–100 µm': 'Contact 0–100 µm', 'Yakın 100–300 µm': 'Near 100–300 µm', 'Temas bölgesi': 'Contact regions', 'Temas alanı (≤100 µm)': 'Contact area (≤100 µm)', 'Girişim alanı': 'Interference area', 'En yüksek girişim': 'Maximum interference', 'Güdük–karşıt açıklığı': 'Die-to-antagonist clearance', 'Karşıt dişle temas yok.': 'No contact with opposing teeth.', 'Belirgin girişim yok.': 'No significant interference.', 'Güdük ile karşıt diş arası seçilen malzeme kalınlığından az.': 'Die-to-antagonist clearance is below the selected material thickness.', 'Karşıt arklar idealize Sınıf I dizilimidir. Sonuç hastanın kapanışını göstermez, çiğneme hareketlerini içermez.': 'Opposing arches are an idealized Class I setup. Results do not show a patient’s occlusion or include chewing movements.', 'Dişler kapanışa oturtuluyor…': 'Seating teeth into occlusion…',
+  'Mezial: insizal üçlü. Distal: insizal-orta üçlü birleşimi.': 'Mesial: incisal third. Distal: incisal-middle junction.', 'Mezial: insizal-orta üçlü birleşimi. Distal: orta üçlü.': 'Mesial: incisal-middle junction. Distal: middle third.', 'Mezial: okluzal-orta üçlü birleşimi. Distal: orta üçlü.': 'Mesial: occlusal-middle junction. Distal: middle third.', 'Mezial ve distal: okluzal-orta üçlü bölgesi.': 'Mesial and distal: occlusal-middle region.', 'Mezial ve distal: orta üçlü bölgesi.': 'Mesial and distal: middle third region.', 'Mezial ve distal: orta üçlü.': 'Mesial and distal: middle third.', 'Mezial ve distal: insizal üçlü.': 'Mesial and distal: incisal third.', 'Yalnızca mezial kontakt.': 'Mesial contact only.', 'Süt dentisyonunda kontaklar daha geniştir; fizyolojik diastema görülebilir.': 'Contacts are broader in the primary dentition; physiologic diastemas may occur.', 'Servikal sırt belirgin, CEJ eğriliği kalıcı dişten azdır.': 'Prominent cervical ridge; CEJ curvature is less than in permanent teeth.', 'Değişken.': 'Variable.',
+  'Mezialde en belirgin (~3,5 mm), distalde daha az.': 'Most marked mesially (~3.5 mm), less distally.', 'Mezial ~3 mm, distal ~2 mm.': 'Mesial ~3 mm, distal ~2 mm.', 'Mezial ~2,5 mm, distal ~1,5 mm.': 'Mesial ~2.5 mm, distal ~1.5 mm.', 'Mezial ~2,5 mm, distal ~1 mm.': 'Mesial ~2.5 mm, distal ~1 mm.', 'Mezial ~1 mm, distal yaklaşık düz.': 'Mesial ~1 mm, distal nearly flat.', 'Proksimalde hafif (~1 mm), bukkalde furkasyona doğru çentik.': 'Slight proximally (~1 mm), with a buccal notch toward the furcation.', 'Proksimalde hafif (~1 mm); bukkal furkasyonda çentik.': 'Slight proximally (~1 mm); notch at the buccal furcation.', 'Proksimalde hafif (~1 mm).': 'Slight proximally (~1 mm).',
+  'Palatinal yüzeyde, tabanı insizale bakan üçgen.': 'On the palatal surface, triangular with its base incisally.', 'Üçgen ile oval arası, santralden dar.': 'Between triangular and oval, narrower than the central.', 'Labiolingual uzun oval.': 'Labiolingually long oval.', 'Bukkopalatinal uzun oval; iki orifis.': 'Buccopalatally long oval; two orifices.', 'Bukkopalatinal oval; tek kanalda orifis merkezde.': 'Buccopalatal oval; central orifice if single canal.', 'Üçgen; MB2 için mezial-palatinal uzatılmış eşkenar dörtgen.': 'Triangular; rhomboid extended mesiopalatally for MB2.', 'Yassı üçgen; orifisler U6’ya göre birbirine yakın.': 'Flattened triangle; orifices closer together than in U6.', 'Morfolojiye göre; üçgen veya oval.': 'Depends on morphology; triangular or oval.', 'Lingual yüzeyde dar, insizogingival uzun oval.': 'Narrow on the lingual surface, incisogingivally long oval.', 'Dar oval; lingual kanal için insizale uzatılır.': 'Narrow oval; extended incisally for the lingual canal.', 'Labiolingual oval.': 'Labiolingual oval.', 'Bukkolingual oval; kuron lingual eğimi nedeniyle bukkale kaydırılır.': 'Buccolingual oval; shifted buccally because of lingual crown tilt.', 'Bukkolingual oval.': 'Buccolingual oval.', 'Mezialde geniş yamuk/dikdörtgen; DL veya RE varsa distolinguale uzatılır.': 'Wide mesial trapezoid/rectangle; extended distolingually if DL or RE exists.', 'Yamuk; C-şekilli kanalda şerit biçimli.': 'Trapezoid; ribbon-shaped in C-shaped canals.', 'Morfolojiye göre yamuk veya oval.': 'Trapezoid or oval depending on morphology.', 'Palatinal üçgen.': 'Palatal triangle.', 'Palatinal üçgen/oval.': 'Palatal triangle/oval.', 'Üçgen, sığ pulpa odası.': 'Triangular, shallow pulp chamber.', 'Üçgen; pulpa boynuzları yüksek.': 'Triangular; high pulp horns.', 'Dar oval.': 'Narrow oval.', 'Oval.': 'Oval.', 'Yamuk, sığ.': 'Trapezoid, shallow.', 'Yamuk; mezial pulpa boynuzları yüksek.': 'Trapezoid; high mesial pulp horns.',
+  'Nadiren 2 kanal; dens invaginatus, füzyon/geminasyon.': 'Rarely 2 canals; dens invaginatus, fusion/gemination.', 'Dens invaginatus, palatogingival oluk, konik (peg) lateral, konjenital eksiklik. Apikal distal/palatinal eğim sık.': 'Dens invaginatus, palatogingival groove, peg lateral, congenital absence. Apical distal/palatal curvature is common.', 'İkinci kanal nadir. En uzun kök; apikal üçlüde labial/distal eğim görülebilir.': 'A second canal is rare. Longest root; labial/distal curvature may occur apically.', 'Çoğunlukla 2 kanal (~%87, CBCT meta-analizi). Kök sayısı popülasyona göre değişir: sıklıkla 2 kök (B, P), bazı CBCT örneklerinde tek kök çoğunlukta, nadiren 3 kök. Mezial kök konkavitesi perforasyon riskidir.': 'Usually 2 canals (~87%, CBCT meta-analysis). Root number varies by population: often 2 roots (B, P), single root predominates in some CBCT samples, rarely 3 roots. The mesial root concavity is a perforation risk.', 'Tek kök; 1 veya 2 kanal yaklaşık eşit sıklıkta bildirilir (doğrulanmalı). Nadiren 3 kanal.': 'Single root; 1 or 2 canals are reported at about equal frequency (needs verification). Rarely 3 canals.', 'MB2 çok sık: dünya havuzlu CBCT prevalansı ~%69,6, bölgeye göre ~%53–70. Carabelli tüberkülü. Nadiren C-şekilli kanal veya ek palatinal kök.': 'MB2 is very common: pooled worldwide CBCT prevalence ~69.6%, ~53–70% by region. Cusp of Carabelli. Rarely a C-shaped canal or an extra palatal root.', 'MB2 ~%39 (dünya havuzlu CBCT). Kökler birbirine yakın veya kaynaşmış olabilir; C-şekilli kanal görülebilir.': 'MB2 ~39% (pooled worldwide CBCT). Roots may be close or fused; C-shaped canals may occur.', 'En değişken diş: 3 tüberküllü kalp şekli, kaynaşmış kökler, mikrodonti, gömülü kalma, konjenital eksiklik.': 'Most variable tooth: 3-cusp heart shape, fused roots, microdontia, impaction, congenital absence.', 'Tek kanal dışı konfigürasyon Asya havuzlu veride ~%22 (Vertucci I: %78,4). Giriş insizale uzatılmalı.': 'Non-single-canal configuration ~22% in pooled Asian data (Vertucci I: 78.4%). Extend access incisally.', 'Tek kanal dışı konfigürasyon Asya havuzlu veride ~%31 (Vertucci I: %69,2). Bu modelde labial ve lingual kanal gösterilir.': 'Non-single-canal configuration ~31% in pooled Asian data (Vertucci I: 69.2%). This model shows labial and lingual canals.', 'Nadiren 2 kök (labial, lingual) veya 2 kanal (doğrulanmalı).': 'Rarely 2 roots (labial, lingual) or 2 canals (needs verification).', 'Kök ikileşmesi ve apikalde ayrılan ikinci kanal klinik olarak gözden kaçabilir (tek kanal %78,3, birden fazla kanal ~%22; CBCT meta-analizi). C-şekilli kanal.': 'Root bifurcation and an apically diverging second canal can be missed clinically (single canal 78.3%, multiple ~22%; CBCT meta-analysis). C-shaped canal.', 'Tek kanal ~%90 (CBCT meta-analizi). Mental foramen apekse yakındır. 2 veya 3 tüberküllü (Y, H, U) okluzal form.': 'Single canal ~90% (CBCT meta-analysis). The mental foramen is near the apex. 2- or 3-cusp occlusal form (Y, H, U).', 'MB, ML, D (D’de sık ikinci kanal: DB/DL). Radix entomolaris: meta-analizlere göre dünya geneli ~%3–12; ülkeye göre ~%0,9 (Venezuela) ile ~%22 (Çin) arası. Orta mezial kanal.': 'MB, ML, D (D often has a second canal: DB/DL). Radix entomolaris: ~3–12% worldwide in meta-analyses; ~0.9% (Venezuela) to ~22% (China) by country. Middle mesial canal.', 'C-şekilli kanal: dünya havuzlu ~%17; Doğu Asya ~%39,6, Avrupa ~%8,9. Kökler birbirine yakın veya kaynaşmış.': 'C-shaped canal: ~17% pooled worldwide; East Asia ~39.6%, Europe ~8.9%. Roots are close or fused.', '4–5 tüberkül, düzensiz fissür, kaynaşmış ve distale eğimli kökler. İnferior alveolar kanal ilişkisi değerlendirilmeli.': '4–5 cusps, irregular fissures, fused and distally inclined roots. Assess the relation to the inferior alveolar canal.',
+  'Kök apikal üçlüde labiale eğimlidir; alttaki kalıcı diş germi nedeniyle fizyolojik rezorpsiyon görülür.': 'Root inclines labially in the apical third; physiologic resorption occurs because of the underlying permanent tooth germ.', 'Rezorpsiyon evresine göre kök boyu değişir.': 'Root length varies with resorption stage.', 'Tüberkül tepesi distale yakın; mezial eğim distalden uzundur.': 'Cusp tip lies distally; the mesial slope is longer than the distal.', 'Üç kök geniş açılı; premolar germini çevreler. Kök kaynaşması görülebilir.': 'Three widely divergent roots surround the premolar germ. Root fusion may occur.', 'Morfolojisi kalıcı üst 1. molara benzer; Carabelli görülebilir.': 'Resembles the permanent upper first molar; Carabelli may be present.', 'Kök dar ve düz; rezorpsiyon lingualden başlayabilir.': 'Narrow straight root; resorption may start lingually.', 'Kök boyu rezorpsiyona göre değişir.': 'Root length varies with resorption.', 'Tüberkül mezial eğimi kısa; alt kalıcı kanin germi linguale yakın.': 'Short mesial cusp slope; the permanent lower canine germ lies lingually.', 'Kendine özgü form; belirgin meziobukkal servikal sırt. Geniş açılı iki kök.': 'Unique form; prominent mesiobuccal cervical ridge. Two widely divergent roots.', 'Morfolojisi kalıcı alt 1. molara benzer; 5 tüberkül.': 'Resembles the permanent lower first molar; 5 cusps.',
+};
+const I18N_LA = {
+  'Maksilla': 'Maxilla', 'Mandibula': 'Mandibula', 'Dişeti': 'Gingiva', 'Dentisyon': 'Dentes', 'Kalıcı (32)': 'Dentes permanentes (32)', 'Süt dişleri (20)': 'Dentes decidui (20)', 'Diş şeması': 'Schema dentium', '3. molarlar': 'Dentes molares tertii', 'Okluzal': 'Facies occlusalis', 'İnsizal': 'Margo incisalis', 'Bukkal': 'Facies buccalis', 'Labial': 'Facies labialis', 'Lingual': 'Facies lingualis', 'Palatinal': 'Facies palatinalis', 'Mezial': 'Facies mesialis', 'Distal': 'Facies distalis',
+  'Meziobukkal': 'Cuspis mesiobuccalis', 'Distobukkal': 'Cuspis distobuccalis', 'Meziopalatinal': 'Cuspis mesiopalatinalis', 'Distopalatinal': 'Cuspis distopalatinalis', 'Meziolingual': 'Cuspis mesiolingualis', 'Distolingual': 'Cuspis distolingualis', 'Carabelli': 'Tuberculum Carabelli', 'Tüberkül tepesi': 'Apex cuspidis', 'Tüberküller': 'Cuspides', 'Cingulum': 'Cingulum', 'Kesici kenar · mamelonlar': 'Margo incisalis · mamelones', 'Kesici kenar': 'Margo incisalis',
+  'Kök ve kanal': 'Radix et canalis radicis', 'Kök': 'Radix', 'tek kök': 'radix unica', 'Ana kanal': 'Canalis radicis', 'Pulpa ve kanallar': 'Pulpa et canales radicum', 'Kuron uzunluğu': 'Longitudo coronae', 'Kök uzunluğu': 'Longitudo radicis', 'Kuron boyu': 'Longitudo coronae', 'Kök boyu': 'Longitudo radicis', 'Anatomik kuron': 'Corona anatomica', 'Tam diş (kuron + kök)': 'Dens totus (corona + radix)', 'Mine kabuğu': 'Enamelum', 'Dentin': 'Dentinum', 'Oklüzyon': 'Occlusio', 'Çene açıklığı': 'Apertura oris', 'Anatomik varyasyonlar': 'Variationes anatomicae',
+};
+for (const i of INFO.values()) { I18N_EN[i.tr] = i.en; I18N_LA[i.tr] = i.la; }
+const makeRx = d => new RegExp('(?<![\\p{L}\\p{N}])(' + Object.keys(d).sort((p, q) => q.length - p.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}])', 'gu');
+const LANG = { en: { d: I18N_EN, rx: makeRx(I18N_EN) }, la: { d: I18N_LA, rx: makeRx(I18N_LA) } };
+let lang = 'tr'; const txMemo = new WeakMap(), attrMemo = new WeakMap(), TX_ATTRS = ['placeholder', 'title', 'aria-label'];
+const txString = s => {
+  if (lang === 'tr' || !s.trim()) return s;
+  let o = s.replace(LANG[lang].rx, m => LANG[lang].d[m]);
+  if (lang === 'en') o = o.replace(/%(\d+(?:,\d+)?)/g, '$1%').replace(/(\d),(\d)/g, '$1.$2');
+  return o;
+};
+const skipTx = n => { const p = n.parentElement; return !p || p.closest('script,style,#fps,#langSeg,.nums,#chart'); };
+function txText(n) {
+  if (skipTx(n)) return; let r = txMemo.get(n);
+  if (!r || n.data !== r.out) { r = { src: n.data, out: n.data }; txMemo.set(n, r); }
+  r.out = txString(r.src); if (n.data !== r.out) n.data = r.out;
+}
+function txAttrs(e) {
+  if (e.closest('#langSeg')) return; let m = attrMemo.get(e); if (!m) attrMemo.set(e, m = {});
+  for (const a of TX_ATTRS) { if (!e.hasAttribute(a)) continue; const v = e.getAttribute(a); if (!m[a] || v !== m[a].out) m[a] = { src: v, out: v }; m[a].out = txString(m[a].src); if (v !== m[a].out) e.setAttribute(a, m[a].out); }
+}
+function txTree(root) {
+  if (root.nodeType === 3) { txText(root); return; } if (root.nodeType !== 1) return;
+  txAttrs(root); root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(txAttrs);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) txText(n);
+}
+new MutationObserver(list => { for (const m of list) { if (m.type === 'characterData') txText(m.target); else if (m.type === 'attributes') txAttrs(m.target); else m.addedNodes.forEach(txTree); } }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: TX_ATTRS });
+function setLang(v) {
+  if (v !== 'tr' && !LANG[v]) return;
+  lang = v; document.documentElement.lang = v === 'la' ? 'la' : v; segSet('langSeg', v); txTree(document.body);
+  try { localStorage.setItem('dis-atlasi-dil', v); } catch {}
+}
+$('langSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.v); });
+try { const s = localStorage.getItem('dis-atlasi-dil') || (/^tr\b/i.test(navigator.language || '') ? 'tr' : 'en'); if (s !== 'tr') setLang(s); } catch {}
+
+/* Çekmeceler (tablet) */
+const closeDrawers = () => { $('left').classList.remove('open'); if (innerWidth <= 1100) $('right').classList.remove('open'); };
+$('btnLeft').onclick = () => { $('right').classList.remove('open'); $('left').classList.toggle('open'); };
+$('btnRight').onclick = () => { $('left').classList.remove('open'); $('right').classList.toggle('open'); };
+
+/* Tıklama / dokunma ile seçim (sürüklemeden ayırt edilir) ve fareyle ipucu */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const targets = teeth.filter(t => t.root.visible && t.root.parent.visible !== false && (t.info.upper ? maxilla.visible : mandPivot.visible)).flatMap(t => [t.m.enamel, t.m.dentin]);
+  const hit = ray.intersectObjects(targets, false)[0];
+  return hit ? hit.object.userData.tooth : null;
+}
+let down = null, lastHover = 0;
+renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; $('tip').style.display = 'none'; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+  if (moved < 6 && dt < 450) { if (meas.on) { measureClick(e); return; } const f = pick(e); if (f) selectTooth(f); }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || e.buttons || state.isolate) { $('tip').style.display = 'none'; return; }
+  const now = performance.now(); if (now - lastHover < 90) return; lastHover = now;
+  const f = pick(e), tip = $('tip');
+  renderer.domElement.style.cursor = f ? 'pointer' : 'grab';
+  if (!f) { tip.style.display = 'none'; return; }
+  const r = view.getBoundingClientRect(), i = INFO.get(f);
+  tip.textContent = `${f} · ${i.tr}`; tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX - r.left + 12, r.width - 230) + 'px'; tip.style.top = (e.clientY - r.top + 12) + 'px';
+});
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); invalidate();
+}
+new ResizeObserver(resize).observe(view);
+controls.addEventListener('change', invalidate);
+
+/* =====================================================================
+   8) ÇİZİM DÖNGÜSÜ — yalnızca değişiklik olduğunda çizer; yavaşlıkta çözünürlüğü düşürür
+   ===================================================================== */
+let last = performance.now(), frames = 0, fpsT = 0, slow = 0, prevDrew = false;
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (tween) {
+    const k = clamp((now - tween.start) / tween.dur), e = 1 - (1 - k) ** 3;
+    camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
+    if (k >= 1) tween = null; invalidate();
+  }
+  if (state.autoSpin && state.sel) {
+    const s = state.sel.spin; s.rotation.y += dt * .7;
+    if (s.rotation.y > Math.PI) s.rotation.y -= TAU;
+    const deg = Math.round(THREE.MathUtils.radToDeg(s.rotation.y)); $('spin').value = deg; $('spinVal').textContent = deg + '°';
+    updateSectionPlane(); invalidate();
+  }
+  controls.update();
+  if (!dirty) { prevDrew = false; frames = 0; return; }   // Boşta çizim yok: FPS yalnızca kesintisiz harekette ölçülür
+  dirty = false;
+  if (state.section.on) updateSectionPlane();
+  renderer.render(scene, camera);
+  updateLabels();
+  if (!prevDrew) { fpsT = now; frames = 0; prevDrew = true; return; }
+  frames++;
+  if (now - fpsT > 700) {
+    const fps = frames * 1000 / (now - fpsT); state.fps = fps; $('fps').textContent = Math.round(fps) + ' FPS';
+    if (fps < 42 && pixelRatio > 1 && ++slow >= 2) { pixelRatio = Math.max(1, pixelRatio - .25); renderer.setPixelRatio(pixelRatio); resize(); slow = 0; }
+    fpsT = now; frames = 0;
+  }
+}
+
+/* Başlangıç: tüm diş tipleri worker'larda üretilir */
+async function boot() {
+  await prepare([...INFO.values()].filter(i => !i.primary), (n, all) => { $('load').textContent = `Diş modelleri üretiliyor… ${n} / ${all}`; });
+  buildDentition();
+  $('load').textContent = 'Dişler kapanışa oturtuluyor…';
+  if (await ensureSetup('perm')) buildDentition();
+  renderInfo(); renderDesign(); renderChart(); resize();
+  $('load').remove();
+  requestAnimationFrame(tick);
+  prepare([...INFO.values()].filter(i => i.primary)).catch(console.error);   // Süt dişleri arka planda
+}
+boot().catch(err => { console.error(err); $('load').textContent = 'Model başlatılamadı: ' + err.message; });
+
+/* Ölçü denetimi: üretilen mesh ile JSON tablosu karşılaştırılır (konsol: atlas.audit()) */
+function audit() {
+  return [...INFO.values()].filter((v, i, a) => a.findIndex(x => x.code === v.code) === i).map(i => {
+    const e = geoCache.get(geoKey(i)), d = effMeasure(i), m = e?.measured; if (!m) return { code: i.code, eksik: true };
+    const maxRoot = e.morph.roots.single ? d.kok : Math.max(...e.morph.roots.list.map(r => (r.L && d.kokL ? d.kokL : d.kok) * (r.lenF || 1)));
+    return { code: i.code, dMD: +(m.MD - d.MD).toFixed(2), dBL: +(m.BL - d.BL).toFixed(2), dKuron: +(m.kuron - d.kuron).toFixed(2), dKok: +(m.kok - maxRoot).toFixed(2) };
+  });
+}
+
+// Konsoldan ve otomatik testten erişim
+window.atlas = { setups, ensureSetup, scene, setLang, zoomBy, controls, camera, clin, preps, buildPrep, buildClinicalStl, runOcclusion, closeOcclusion, prepChecks, prepFor, PREP_PRESETS, byFdi, designs, setDesignValue, applyDesign, buildStl, meas, measureClick, importDesign, audit, state, selectTooth, exitIsolation, setDentition, setSection, setToothView, loadToothModel, searchTeeth, teeth: () => teeth, renderer, invalidate, INFO, DB };
+</script>
+</body>
+</html>
