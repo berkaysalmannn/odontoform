@@ -13,10 +13,10 @@ An interactive 3D atlas of human teeth that runs entirely in the browser. None o
 - **Full dentition:** 32 permanent and 20 primary teeth, with FDI, Universal and Palmer numbering
 - **Layers:** enamel, dentin, pulp chamber and root canals; X-ray mode and MD/BL cross-sections with solid caps
 - **Tooth inspection:** isolate any tooth, preset views (occlusal, buccal, lingual, mesial, distal), spin on its long axis, point-to-point measurement in mm, surface and cusp labels
-- **Reference data:** mean dimensions, eruption and root completion ages, canal variations and clinical notes for every tooth, each marked with how well it matched its source
+- **Reference data:** mean dimensions, calcification, crown and root completion, eruption and exfoliation ages, canal variations and clinical notes for every tooth, each marked with how well it matched its source
 - **Anatomic variations:** cusp of Carabelli, MB2 canal, radix entomolaris
 - **Parametric design:** change dimensions and cusp heights/positions, save and load designs as JSON
-- **Crown preparation:** material presets (full metal, metal-ceramic, lithium disilicate, 3Y/4Y/5Y zirconia), reduction-thickness and remaining-dentin color maps, and checks for total occlusal convergence, occlusocervical height and undercuts
+- **Crown preparation:** material presets (full metal, metal-ceramic, lithium disilicate (conventional and 1 mm adhesive), 3Y/4Y/5Y zirconia), reduction-thickness and remaining-dentin color maps, and checks for total occlusal convergence, occlusocervical height and undercuts
 - **Occlusion analysis:** contact and interference map against the opposing teeth in an idealized Class I setup
 - **STL export:** millimeter-scaled meshes with a watertightness check, ready for slicing
 - **Languages:** English, Turkish and Latin anatomical terms (defaults to English unless your browser is set to Turkish)
@@ -65,10 +65,10 @@ Measurement data lives in a JSON block at the top of `index.html` (`<script id="
 
 All sources are linked in the app's info panel. The main ones:
 
-- [AAPD: Dental Growth and Development](https://www.aapd.org/media/Policies_Guidelines/R_DentalGrowth.pdf) (eruption and root completion ages)
+- [AAPD: Dental Growth and Development](https://www.aapd.org/media/Policies_Guidelines/R_DentalGrowth.pdf) (calcification, crown and root completion, eruption and exfoliation ages)
 - [Medical Sutras: Dimensions of Teeth](https://medicalsutras.in/post/dimensions-of-teeth-methods-of-measurement) (permanent tooth dimensions, citing Wheeler)
 - [Goodacre et al. 2001: Tooth preparations for complete crowns](https://pubmed.ncbi.nlm.nih.gov/11319534/) (preparation geometry targets)
-- CBCT meta-analyses on MB2, radix entomolaris, C-shaped canals and premolar canal configurations
+- CBCT meta-analyses on MB2, radix entomolaris, second distal and middle mesial canals, C-shaped canals, and premolar and anterior canal configurations
 
 ## License
 
